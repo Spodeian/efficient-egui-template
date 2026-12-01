@@ -144,6 +144,13 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v5
 
+      - name: Install worker-build for Cloudflare Workers Deploy
+        if: github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' && hashFiles('wrangler.toml') != ''
+        run: |
+          if grep -qE '^\s*command\s*=.*worker-build' wrangler.toml && ! command -v worker-build >/dev/null 2>&1; then
+            cargo install worker-build@0.9.0 --locked
+          fi
+
       - name: Deploy to Cloudflare Workers
         if: github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' && hashFiles('wrangler.toml') != ''
         uses: cloudflare/wrangler-action@v4

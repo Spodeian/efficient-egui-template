@@ -17,7 +17,7 @@ not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]
 
 [build]
-command = "cargo install worker-build@0.9.0 --locked && worker-build --release crates/api"
+command = "worker-build --release crates/api"
 # {%- endif %}
 
 [observability]
@@ -32,3 +32,15 @@ enabled = true
 
 [vars]
 ENVIRONMENT = "production"
+
+# Optional staging/dev Worker environment under *.spodeian.trade:
+# [env.dev]
+# name = "{{project-name}}-dev"
+# workers_dev = true
+#
+# [[env.dev.routes]]
+# pattern = "{{project-name}}-dev.spodeian.trade"
+# custom_domain = true
+#
+# [env.dev.vars]
+# ENVIRONMENT = "development"

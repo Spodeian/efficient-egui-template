@@ -325,9 +325,17 @@ echo "=== Build Completed Successfully! Static assets are ready in: '$DIST_DIR' 
 if [ "${CLOUDFLARE_WORKER_DEPLOY:-false}" = "true" ]; then
     echo "Executing Cloudflare Workers Deploy..."
     if command -v wrangler &> /dev/null; then
-        wrangler deploy
+        if [ -n "${WRANGLER_ENV:-}" ]; then
+            wrangler deploy --env "$WRANGLER_ENV"
+        else
+            wrangler deploy
+        fi
     else
-        npx --yes wrangler@4 deploy
+        if [ -n "${WRANGLER_ENV:-}" ]; then
+            npx --yes wrangler@4 deploy --env "$WRANGLER_ENV"
+        else
+            npx --yes wrangler@4 deploy
+        fi
     fi
 else
     echo "Workers Static Assets build complete. Deploy with: npx --yes wrangler@4 deploy"
