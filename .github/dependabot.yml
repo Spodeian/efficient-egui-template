@@ -1,15 +1,17 @@
+# Weekly, grouped, into `dev` (plan section 12.2). spodeian-* and sml-* are moved by the core bump PRs.
 version: 2
 updates:
-  - package-ecosystem: "cargo"
-    directory: "/"
-    target-branch: "dev"
+  - package-ecosystem: cargo
+    directory: /
+    target-branch: dev
     schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
+      interval: weekly
+    groups:
+      rust-minor-and-patch:
+        update-types: [minor, patch]
     ignore:
       - dependency-name: "spodeian-*"
       - dependency-name: "sml-*"
-      # Pinned to the version spodeian-core uses; bump both together.
       - dependency-name: "base64"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "egui"
@@ -20,20 +22,19 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "bson"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
-
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    target-branch: "dev"
+  - package-ecosystem: npm
+    directory: /e2e
+    target-branch: dev
     schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-
-  # End-to-end test tooling (Playwright, axe, wrangler). Grouped: they are only test tools.
-  - package-ecosystem: "npm"
-    directory: "/e2e"
-    target-branch: "dev"
-    schedule:
-      interval: "weekly"
+      interval: weekly
     groups:
       e2e:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    groups:
+      actions:
         patterns: ["*"]
