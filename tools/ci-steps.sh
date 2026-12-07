@@ -4,7 +4,8 @@ export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 RUSTC_WRAPPER=""
 
 template_e2e() {
   local status=0
-  trunk build --release --public-url "/" || return 1
+  # Git Bash would rewrite "/" to its install folder.
+  MSYS_NO_PATHCONV=1 trunk build --release --public-url "/" || return 1
   if [ -f wrangler.toml ]; then
     cp wrangler.toml "$LOG/wrangler.toml.orig"
     sed -i "s/{{project-name}}/e2e-check/" wrangler.toml
