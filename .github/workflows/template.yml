@@ -3,11 +3,12 @@ name: Template Generation
 # Tests this repo as a cargo-generate template. cargo-generate.toml leaves this file out of
 # generated projects, where it would make no sense.
 
+# A second check on `main` only; `dev` is checked with tools/local-ci.sh.
 on:
   push:
-    branches: [ "main", "dev" ]
+    branches: [main]
   pull_request:
-    branches: [ "main", "dev" ]
+    branches: [main]
     types: [ opened, synchronize, reopened, labeled, unlabeled ]
   workflow_dispatch:
 
