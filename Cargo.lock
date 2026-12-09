@@ -1400,7 +1400,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2036,7 +2036,7 @@ checksum = "3640c1c38b8e4e43584d8df18be5fc6b0aa314ce6ebf51b53313d4306cca8e46"
 dependencies = [
  "hermit-abi",
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3431,7 +3431,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3791,7 +3791,7 @@ dependencies = [
 [[package]]
 name = "spodeian-cache"
 version = "1.3.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v3.5.1#ecac883ff39ec5f232ad5e02c3c40590f42293f3"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v4.0.0#90ecac05cb4ecbbd5a48c99fde0f6b9f9ae744ff"
 dependencies = [
  "base64",
  "js-sys",
@@ -3808,7 +3808,7 @@ dependencies = [
 [[package]]
 name = "spodeian-export"
 version = "2.0.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v3.5.1#ecac883ff39ec5f232ad5e02c3c40590f42293f3"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v4.0.0#90ecac05cb4ecbbd5a48c99fde0f6b9f9ae744ff"
 dependencies = [
  "bson",
  "miniz_oxide",
@@ -3820,7 +3820,7 @@ dependencies = [
 [[package]]
 name = "spodeian-parallel"
 version = "1.0.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v3.5.1#ecac883ff39ec5f232ad5e02c3c40590f42293f3"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v4.0.0#90ecac05cb4ecbbd5a48c99fde0f6b9f9ae744ff"
 dependencies = [
  "rayon",
 ]
@@ -3828,7 +3828,7 @@ dependencies = [
 [[package]]
 name = "spodeian-persist"
 version = "0.1.3"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v3.5.1#ecac883ff39ec5f232ad5e02c3c40590f42293f3"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v4.0.0#90ecac05cb4ecbbd5a48c99fde0f6b9f9ae744ff"
 dependencies = [
  "js-sys",
  "serde",
@@ -3840,12 +3840,13 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+ "web-time",
 ]
 
 [[package]]
 name = "spodeian-telemetry"
 version = "1.2.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v3.5.1#ecac883ff39ec5f232ad5e02c3c40590f42293f3"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v4.0.0#90ecac05cb4ecbbd5a48c99fde0f6b9f9ae744ff"
 dependencies = [
  "console_error_panic_hook",
  "js-sys",
@@ -3861,7 +3862,7 @@ dependencies = [
 [[package]]
 name = "spodeian-tokens"
 version = "1.1.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v3.5.1#ecac883ff39ec5f232ad5e02c3c40590f42293f3"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v4.0.0#90ecac05cb4ecbbd5a48c99fde0f6b9f9ae744ff"
 dependencies = [
  "serde",
  "serde_json",
@@ -3870,7 +3871,7 @@ dependencies = [
 [[package]]
 name = "spodeian-ui"
 version = "1.0.2"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v3.5.1#ecac883ff39ec5f232ad5e02c3c40590f42293f3"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v4.0.0#90ecac05cb4ecbbd5a48c99fde0f6b9f9ae744ff"
 dependencies = [
  "egui",
  "serde",
@@ -3885,7 +3886,7 @@ dependencies = [
 [[package]]
 name = "spodeian-web-utils"
 version = "1.2.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v3.5.1#ecac883ff39ec5f232ad5e02c3c40590f42293f3"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v4.0.0#90ecac05cb4ecbbd5a48c99fde0f6b9f9ae744ff"
 dependencies = [
  "base64",
  "js-sys",
@@ -3984,7 +3985,7 @@ dependencies = [
  "getrandom 0.4.3",
  "once_cell",
  "rustix 1.1.4",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4921,7 +4922,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
