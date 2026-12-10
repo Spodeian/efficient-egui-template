@@ -98,6 +98,9 @@ opt-level = 2
 overflow-checks = false
 
 [profile.test]
-opt-level = 2
-lto = "thin"
-debug = true
+# Tests run in about a second, so build time dominates: opt-level 1 without LTO
+# builds in roughly half the time of opt-level 2 + thin LTO (measured, clean build)
+# and still runs the property tests fast. Line tables keep panic backtraces useful.
+opt-level = 1
+lto = "off"
+debug = "line-tables-only"
