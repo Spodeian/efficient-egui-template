@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- egui and eframe 0.38; `egui-web-accesskit` 0.38 now comes from crates.io instead of a pinned commit.
+
 ## [0.4.0] - 2026-12-01
 
 ### Added

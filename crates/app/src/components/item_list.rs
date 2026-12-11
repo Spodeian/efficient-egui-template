@@ -38,7 +38,7 @@ pub fn render_summary_cards(
                     );
                     pb.widget_info(move || {
                         egui::WidgetInfo::labeled(
-                            egui::WidgetType::ProgressIndicator,
+                            egui::Role::ProgressIndicator,
                             true,
                             format!(
                                 "Task completion progress: {:.0}% ({} of {} completed)",
@@ -278,7 +278,7 @@ pub fn render_item_list(app: &mut TemplateApp, ui: &mut egui::Ui, constraints: &
                             // screen readers, which otherwise announce an unnamed checkbox.
                             toggle.widget_info(|| {
                                 egui::WidgetInfo::selected(
-                                    egui::WidgetType::Checkbox,
+                                    egui::Role::CheckBox,
                                     true,
                                     checked,
                                     format!("Toggle completion for {}", item.title),

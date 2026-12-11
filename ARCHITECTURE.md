@@ -1,6 +1,6 @@
 # Architecture Guide · `efficient-egui-template`
 
-This template targets **high-frequency interactive GUIs, 2D/3D visualizations, audio/CAD/science workbenches, and single-binary native + WASM applications** built on **`egui 0.36` / `eframe 0.36`**.
+This template targets **high-frequency interactive GUIs, 2D/3D visualizations, audio/CAD/science workbenches, and single-binary native + WASM applications** built on **`egui 0.38` / `eframe 0.38`**.
 
 ---
 
