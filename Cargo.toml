@@ -13,12 +13,10 @@ description = "Modern, modular Serverless (WASM/Cloudflare Pages) & Native Deskt
 repository = "https://github.com/Spodeian/{{project-name}}"
 
 [workspace.dependencies]
-eframe = { version = "0.36", default-features = false, features = ["default_fonts"] }
-egui = { version = "0.36", default-features = false, features = ["default_fonts"] }
-# Mirrors egui's AccessKit tree into an HTML/ARIA overlay on the web canvas; its tag tracks
-# egui's minor version (v0.36.x for egui 0.36), so bump the two together.
-# The egui-0.36 branch after v0.36.4: dialog focus, password masking, lazy activation, headings.
-egui-web-accesskit = { git = "https://github.com/Spodeian/egui-web-accesskit", rev = "cc291ac8409a1bfe9f177d3a7b4bb6cbf4260795" }
+eframe = { version = "0.38", default-features = false, features = ["default_fonts"] }
+egui = { version = "0.38", default-features = false, features = ["default_fonts"] }
+# egui-web-accesskit's minor version is egui's, so bump the two together.
+egui-web-accesskit = "0.38"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0"
 tracing = "0.1"
@@ -51,13 +49,13 @@ wasm-bindgen-test = "0.3"
 winit = { version = "0.30", default-features = false }
 android-activity = { version = "0.6", default-features = false, features = ["native-activity"] }
 # {% endif %}
-spodeian-parallel = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.0.0", version = "^1.0.0" }
-spodeian-tokens = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.0.0" }
-spodeian-telemetry = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.0.0" }
-spodeian-export = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.0.0" }
-spodeian-web-utils = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.0.0" }
-spodeian-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.0.0" }
-spodeian-persist = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.0.0" }
+spodeian-parallel = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.2.0", version = "^1.0.0" }
+spodeian-tokens = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.2.0" }
+spodeian-telemetry = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.2.0" }
+spodeian-export = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.2.0" }
+spodeian-web-utils = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.2.0" }
+spodeian-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.2.0" }
+spodeian-persist = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.2.0" }
 
 # Lint policy shared by every crate (`[lints] workspace = true`).
 [workspace.lints.rust]

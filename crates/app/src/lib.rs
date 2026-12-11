@@ -995,7 +995,7 @@ impl eframe::App for TemplateApp {
                 ui.horizontal_wrapped(|ui| {
                     ui.label(
                         egui::RichText::new(
-                            "Built with Rust & egui 0.36 • Serverless WASM & Native Desktop",
+                            "Built with Rust & egui 0.38 • Serverless WASM & Native Desktop",
                         )
                         .small()
                         .color(ui.visuals().weak_text_color()),
@@ -1050,7 +1050,7 @@ impl eframe::App for TemplateApp {
         });
 
         if self.state.config.zen_mode {
-            egui::Area::new(egui::Id::new("zen_mode_exit_overlay"))
+            egui::Area::new(egui::Id::unique("zen_mode_exit_overlay"))
                 .order(egui::Order::Foreground)
                 .anchor(egui::Align2::RIGHT_TOP, egui::vec2(-12.0, 12.0))
                 .show(ui.ctx(), |ui| {

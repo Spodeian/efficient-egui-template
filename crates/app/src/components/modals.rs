@@ -14,7 +14,7 @@ pub fn render_shared_link_banner(app: &mut TemplateApp, ctx: &egui::Context) {
         return;
     }
 
-    egui::Area::new(egui::Id::new("shared_link_banner_area"))
+    egui::Area::new(egui::Id::unique("shared_link_banner_area"))
         .order(egui::Order::Foreground)
         .anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 46.0))
         .show(ctx, |ui| {
@@ -55,7 +55,7 @@ pub fn render_error_recovery_banner(app: &mut TemplateApp, ctx: &egui::Context) 
         return;
     };
 
-    egui::Area::new(egui::Id::new("error_recovery_banner_area"))
+    egui::Area::new(egui::Id::unique("error_recovery_banner_area"))
         .order(egui::Order::Foreground)
         .anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 88.0))
         .show(ctx, |ui| {
@@ -130,7 +130,7 @@ pub fn render_warning_banners(app: &mut TemplateApp, ctx: &egui::Context) {
             )
         };
 
-        egui::Area::new(egui::Id::new("storage_warning_banner_area"))
+        egui::Area::new(egui::Id::unique("storage_warning_banner_area"))
             .order(egui::Order::Foreground)
             .anchor(egui::Align2::CENTER_BOTTOM, egui::vec2(0.0, -20.0))
             .show(ctx, |ui| {

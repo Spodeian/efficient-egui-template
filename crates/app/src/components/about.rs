@@ -24,7 +24,7 @@ pub fn render_about_page(
                 ui.add_space(4.0);
                 ui.label(
                     egui::RichText::new(format!(
-                        "Version {} • Rust 2024 • egui 0.36",
+                        "Version {} • Rust 2024 • egui 0.38",
                         env!("CARGO_PKG_VERSION")
                     ))
                     .small()

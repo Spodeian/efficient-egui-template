@@ -111,7 +111,7 @@ pub fn render_analytics_page(
                     ui.allocate_exact_size(egui::vec2(chart_w, chart_h), egui::Sense::hover());
                 resp.widget_info(|| {
                     egui::WidgetInfo::labeled(
-                        egui::WidgetType::Other,
+                        egui::Role::Unknown,
                         true,
                         format!(
                             "Priority chart: Critical {}, High {}, Medium {}, Low {}",
@@ -221,7 +221,7 @@ pub fn render_analytics_page(
                 );
                 response.widget_info(|| {
                     egui::WidgetInfo::labeled(
-                        egui::WidgetType::Other,
+                        egui::Role::Unknown,
                         true,
                         "Interactive 2D damped harmonic signal plot",
                     )
