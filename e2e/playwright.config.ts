@@ -9,6 +9,8 @@ const hasWorkerConfig = existsSync("../wrangler.toml");
 export default defineConfig({
   testDir: "tests",
   fullyParallel: true,
+  // One browser at a time: several software-rendered egui canvases starve each other and time out.
+  workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
