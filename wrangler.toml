@@ -40,11 +40,11 @@ API_MODE = "preview"
 
 # Optional staging/dev Worker environment under *.spodeian.trade:
 # [env.dev]
-# name = "e2e-check-dev"
+# name = "{{project-name}}-dev"
 # workers_dev = true
 #
 # [[env.dev.routes]]
-# pattern = "e2e-check-dev.spodeian.trade"
+# pattern = "{{project-name}}-dev.spodeian.trade"
 # custom_domain = true
 #
 # [env.dev.vars]
