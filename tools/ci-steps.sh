@@ -3,13 +3,13 @@
 
 template_e2e() {
   local status=0
-  # Git Bash would rewrite "/" to its install folder.
-  MSYS_NO_PATHCONV=1 trunk build --release --public-url "/" || return 1
   if [ -f wrangler.toml ]; then
     cp wrangler.toml "$LOG/wrangler.toml.orig"
     sed -i "s/{{project-name}}/e2e-check/" wrangler.toml
   fi
-  (cd e2e && npm ci && npx playwright install chromium && npx playwright test) || status=1
+  (cd e2e && npm ci && npx playwright install chromium) \
+    && PATH="$PWD/e2e/node_modules/.bin:$PATH" cargo xtask build --env preview \
+    && (cd e2e && npx playwright test) || status=1
   if [ -f wrangler.toml ]; then cp "$LOG/wrangler.toml.orig" wrangler.toml; fi
   return $status
 }
@@ -36,8 +36,8 @@ if [ -n "${CHROMEDRIVER:-}" ]; then
 else
   slow gap "wasm browser tests" "set CHROMEDRIVER to match your Chrome"
 fi
-if command -v trunk >/dev/null && command -v npx >/dev/null; then
+if command -v trunk >/dev/null && command -v npx >/dev/null && { [ ! -d crates/api ] || command -v worker-build >/dev/null; }; then
   slow step "e2e" template_e2e
 else
-  slow missing "e2e" "trunk npx"
+  slow missing "e2e" "trunk npx worker-build"
 fi

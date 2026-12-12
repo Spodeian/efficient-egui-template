@@ -305,14 +305,10 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
-      # install-action downloads a checksummed release with retries; piping wget into tar
-      # failed on an empty download and gave no retry.
-      - name: Install Trunk
+      - name: Install Trunk and worker-build
         uses: taiki-e/install-action@v2
         with:
-          tool: trunk
-      - name: Build the web release
-        run: trunk build --release --public-url "/"
+          tool: trunk,worker-build@0.9.0
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
@@ -323,11 +319,14 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
+      - name: Build the site
+        run: |
+          # wrangler validates the Worker name; the template repo still has the placeholder.
+          if [ -f wrangler.toml ]; then sed -i "s/{{project-name}}/e2e-check/" wrangler.toml; fi
+          PATH="$PWD/e2e/node_modules/.bin:$PATH" cargo xtask build --env preview
       - name: Run end-to-end tests
         working-directory: e2e
         run: |
-          # wrangler validates the Worker name; the template repo still has the placeholder.
-          if [ -f ../wrangler.toml ]; then sed -i "s/{{project-name}}/e2e-check/" ../wrangler.toml; fi
           npx playwright test
       - name: Upload Playwright report
         if: failure()

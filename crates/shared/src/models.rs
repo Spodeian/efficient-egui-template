@@ -13,11 +13,6 @@ pub fn default_schema_version() -> u32 {
     CURRENT_SCHEMA_VERSION
 }
 
-/// Returns the default UI scale percentage (`100` = `1.0x`).
-pub fn default_ui_scale_percent() -> u16 {
-    100
-}
-
 /// Task item priority level.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Default)]
 pub enum Priority {
@@ -426,7 +421,8 @@ impl ParametricPreviewConfig {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppConfig {
-    /// Active visual theme (Dark, Light, High Contrast Dark/Light).
+    /// The theme on screen, for reports and share links. The visitor's choice itself lives in
+    /// the site kit's display preferences.
     pub theme: ThemeMode,
     /// Currently selected application page.
     pub active_page: AppPage,
@@ -438,25 +434,12 @@ pub struct AppConfig {
     pub filter_priority: Option<Priority>,
     /// Case-insensitive text filter across item titles and descriptions.
     pub search_query: String,
-    /// Enlarged reading typography and wider spacing for dyslexia accessibility.
-    #[serde(default)]
-    pub dyslexia_friendly: bool,
-    /// UI zoom percentage (`80..=150`).
-    #[serde(default = "default_ui_scale_percent")]
-    pub ui_scale_percent: u16,
     /// Colorblind, reduced-motion, and large touch target accessibility settings.
     #[serde(default)]
     pub accessibility: AccessibilityPreferences,
     /// Distraction-free mode hiding top navigation and bottom footer chrome.
     #[serde(default)]
     pub zen_mode: bool,
-}
-
-impl AppConfig {
-    /// Returns the clamped zoom/UI scale factor in `0.8..=1.5`.
-    pub fn clamped_ui_scale_factor(&self) -> f32 {
-        (self.ui_scale_percent.clamp(80, 150) as f32) / 100.0
-    }
 }
 
 impl Default for AppConfig {
@@ -468,8 +451,6 @@ impl Default for AppConfig {
             show_completed: true,
             filter_priority: None,
             search_query: String::new(),
-            dyslexia_friendly: false,
-            ui_scale_percent: default_ui_scale_percent(),
             accessibility: AccessibilityPreferences::default(),
             zen_mode: false,
         }

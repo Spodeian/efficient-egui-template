@@ -45,80 +45,19 @@ jobs:
       - name: Cache Cargo Dependencies
         uses: Swatinem/rust-cache@v2
 
-      # install-action downloads a checksummed release with retries; piping wget into tar
-      # failed on an empty download and gave no retry.
-      - name: Install Trunk
+      - name: Install Trunk and worker-build
         uses: taiki-e/install-action@v2
         with:
-          tool: trunk
+          tool: trunk,worker-build@0.9.0
 
-      - name: Cache wasm-opt Binary (Binaryen)
-        id: cache-wasm-opt
-        uses: actions/cache@v6
-        with:
-          path: ~/.cargo/bin/wasm-opt
-          key: ${{ runner.os }}-wasm-opt-version_132
-
-      - name: Install Binaryen wasm-opt (v132)
-        if: steps.cache-wasm-opt.outputs.cache-hit != 'true'
-        run: |
-          BINARYEN_VERSION="version_132"
-          mkdir -p ~/.cargo/bin
-          wget -qO- "https://github.com/WebAssembly/binaryen/releases/download/${BINARYEN_VERSION}/binaryen-${BINARYEN_VERSION}-x86_64-linux.tar.gz" | tar -xzf -
-          mv "binaryen-${BINARYEN_VERSION}/bin/wasm-opt" ~/.cargo/bin/wasm-opt
-          chmod +x ~/.cargo/bin/wasm-opt
-          rm -rf "binaryen-${BINARYEN_VERSION}"
-
-      - name: Add Cargo Bin to PATH
-        run: echo "$HOME/.cargo/bin" >> $GITHUB_PATH
-
-      - name: Build Web Application
-        env:
-          RUSTFLAGS: "-C target-feature=+bulk-memory,+mutable-globals,+nontrapping-fptoint,+sign-ext,+reference-types -C link-arg=-zstack-size=2097152 -C target-cpu=generic"
-        run: |
-          echo "Active wasm-opt version: $(wasm-opt --version)"
-          trunk build --release --public-url "/"
-          for wasm_file in crates/web/dist/*.wasm; do
-            if [ -f "$wasm_file" ]; then
-              echo "Optimizing $wasm_file with wasm-opt"
-              wasm-opt -Oz \
-                --enable-bulk-memory \
-                --enable-mutable-globals \
-                --enable-sign-ext \
-                --enable-nontrapping-float-to-int \
-                --enable-reference-types \
-                --strip-debug \
-                --strip-producers \
-                "$wasm_file" -o "$wasm_file" || true
-            fi
-          done
-
-      - name: Setup Node.js 24 LTS
-        uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: '.node-version'
-
-      - name: Minify Production Assets (HTML, CSS, JS)
+      # `xtask build` sizes the Worker with wrangler, pinned in e2e/.
+      - name: Build the site
         run: |
-          echo "=== Minifying Production Distribution Assets in crates/web/dist ==="
-          if [ -d "crates/web/dist" ]; then
-            for js_file in crates/web/dist/*.js; do
-              if [ -f "$js_file" ]; then
-                echo "Minifying JS: $js_file"
-                npx --yes esbuild "$js_file" --minify --allow-overwrite --outfile="$js_file"
-              fi
-            done
-            for css_file in crates/web/dist/*.css; do
-              if [ -f "$css_file" ]; then
-                echo "Minifying CSS: $css_file"
-                npx --yes esbuild "$css_file" --minify --allow-overwrite --outfile="$css_file"
-              fi
-            done
-            if [ -f "crates/web/dist/index.html" ]; then
-              echo "Minifying HTML: crates/web/dist/index.html"
-              npx --yes html-minifier-terser --collapse-whitespace --remove-comments --remove-redundant-attributes --remove-script-type-attributes --remove-style-link-type-attributes --use-short-doctype --minify-css true --minify-js true -o crates/web/dist/index.html crates/web/dist/index.html
-            fi
-          fi
+          if [ -f wrangler.toml ]; then sed -i "s/{{project-name}}/e2e-check/" wrangler.toml; npm ci --prefix e2e; fi
+          PATH="$PWD/e2e/node_modules/.bin:$PATH" cargo xtask build --env production
 
       - name: Setup Pages
         id: setup-pages
@@ -129,14 +68,14 @@ jobs:
         if: steps.setup-pages.outcome == 'success'
         uses: actions/upload-pages-artifact@v5
         with:
-          path: 'crates/web/dist'
+          path: 'dist/public'
 
       - name: Upload compiled assets artifact (Fallback for Private Repo)
         if: steps.setup-pages.outcome != 'success'
         uses: actions/upload-artifact@v7
         with:
           name: web-dist
-          path: 'crates/web/dist'
+          path: 'dist/public'
           retention-days: 14
 
       - name: Deploy to GitHub Pages

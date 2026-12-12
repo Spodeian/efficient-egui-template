@@ -212,8 +212,6 @@ fn test_versioned_envelope_and_legacy_schema_migration() {
         collection: ItemCollection::with_sample_data(),
         config: AppConfig {
             theme: ThemeMode::HighContrastDark,
-            dyslexia_friendly: true,
-            ui_scale_percent: 125,
             ..Default::default()
         },
     };
@@ -278,8 +276,6 @@ proptest! {
             0..12
         ),
         theme in arb_theme(),
-        dyslexia_friendly in any::<bool>(),
-        ui_scale_percent in 50u16..=200u16,
         is_about in any::<bool>(),
     ) {
         let state = AppState {
@@ -304,8 +300,6 @@ proptest! {
                 show_completed: true,
                 filter_priority: None,
                 search_query: String::new(),
-                dyslexia_friendly,
-                ui_scale_percent,
                 ..Default::default()
             },
         };
@@ -369,20 +363,8 @@ proptest! {
     }
 
     #[test]
-    fn prop_ui_scale_clamping_and_theme_cycle(
-        raw_scale in 0u16..=500u16,
-        theme in arb_theme(),
-    ) {
-        let cfg = AppConfig {
-            ui_scale_percent: raw_scale,
-            theme,
-            ..Default::default()
-        };
-        let factor = cfg.clamped_ui_scale_factor();
-        prop_assert!((0.80..=1.50).contains(&factor));
-
-        let cycled = theme.next().next().next().next();
-        prop_assert_eq!(cycled, theme);
+    fn prop_theme_cycle_returns_to_its_start(theme in arb_theme()) {
+        prop_assert_eq!(theme.next().next().next().next(), theme);
     }
 }
 

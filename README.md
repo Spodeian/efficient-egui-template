@@ -27,8 +27,8 @@ cd my-app
 
 Available `cargo-generate.toml` template flags (all default to `true`):
 - `include_desktop`: Native desktop runner crate (`crates/desktop`)
-- `include_pwa`: Progressive Web App manifest (`manifest.json`), service worker (`sw.js`), and offline registration
-- `include_cloudflare_pages`: Cloudflare Pages security headers (`_headers`) and routing configuration
+- `include_pwa`: web app manifest (`public/manifest.json`), the service worker `cargo xtask build` writes, and offline registration
+- `include_cloudflare_pages`: Cloudflare configuration (`wrangler.toml`, `deploy.sh`)
 - `include_api` (asked when `include_cloudflare_pages` is on): `crates/api`, a JSON API served by the same Cloudflare Worker under `/api/*`
 - `include_mobile`: Android/iOS support: the `android_main`/`ios_main` entry points in `crates/app`, the `android/` Gradle and `ios/` XcodeGen host projects, the `scripts/build-android.*` and `scripts/build-ios.*` scripts, the mobile toolchain targets and the `mobile.yml` CI check
 
@@ -55,7 +55,7 @@ graph TD
     Shared["crates/shared<br/>(Domain Models, JSON/CSV/BSON Serialization, Page Routing, State)"]
     App["crates/app<br/>(egui UI Components, Responsive Layout, Views, Theme, Storage)"]
     Desktop["crates/desktop<br/>(Native Desktop Executable via eframe / Winit) + mimalloc"]
-    Web["crates/web<br/>(Static WebAssembly Entrypoint, PWA Service Worker, Trunk Assets)"]
+    Web["crates/egui-app<br/>(egui app at /app/, Trunk assets)"]
     Api["crates/api (optional)<br/>(JSON API on the Cloudflare Worker, /api/*)"]
     Api --> Shared
 
@@ -69,8 +69,10 @@ graph TD
 - **[`crates/shared`](crates/shared)**: Core domain models, business logic, configuration (`ThemeMode`, `AppConfig`, `AppPage`, `AppState`), and interchange serialization (JSON, CSV, and compressed BSON import/export).
 - **[`crates/app`](crates/app)**: Modular UI view controller and layout layer powered by `egui` & `eframe`. Contains responsive design helpers (`ScreenConstraints`), the light/dark theme engine, view components (`navbar`, `item_list`, `about`, `modals`), and persistent multi-tiered state management.
 - **[`crates/desktop`](crates/desktop)**: Native runner configured with `tracing` logging and native window viewport settings.
-- **[`crates/api`](crates/api)** (optional): a JSON API (`axum` on Cloudflare Workers via `workers-rs`). The Worker serves `crates/web/dist` as static files and runs Rust only for `/api/*`, so the app stays a static, offline-capable bundle while the API shares its origin with no CORS. Request and response types live in `shared::api`, so client and server cannot drift. Endpoints: `GET /api/health` and `POST /api/items/summary`; errors are RFC 9457 `application/problem+json`.
-- **[`crates/web`](crates/web)**: WebAssembly client entrypoint with `wasm-bindgen`, WebRunner initialization, local PWA assets (`icon-192.png`, `icon-512.png`, `manifest.json`), Service Worker, and edge headers.
+- **[`crates/api`](crates/api)** (optional): a JSON API (`axum` on Cloudflare Workers via `workers-rs`). The Worker serves `dist/public` as static files and runs Rust only for `/api/*`, so the app stays a static, offline-capable bundle while the API shares its origin with no CORS. Request and response types live in `shared::api`, so client and server cannot drift. Endpoints: `GET /api/health` and `POST /api/items/summary`; errors are RFC 9457 `application/problem+json`.
+- **[`crates/egui-app`](crates/egui-app)** (package `web`): the browser entrypoint of the app, served at `/app/`.
+- **[`crates/shared/src/site.rs`](crates/shared/src/site.rs)**: the site manifest (brand, pages, address).
+- **[`crates/xtask`](crates/xtask)**: the static pages around the app, and `cargo xtask build | deploy | serve`.
 
 ---
 
@@ -91,7 +93,7 @@ graph TD
   - **Active State Persistence**: Dispatches immediate saves on user interactions (adds, toggles, deletions, resets, imports, theme changes) in addition to window close / `beforeunload` events.
   - **Storage Diagnostics Modal**: Live inspection of memory item count, capacity limits, active storage tier, and persistence status (persistent vs. ephemeral) with one-click permission requests (`StorageManager.persist()`).
 - **📱 Responsive & Touch-Friendly UI**: Layout automatically adapts across widescreen desktop monitors, tablets, and constrained mobile portrait viewports with adaptive element sizing and soft-wrap line calculations.
-- **🎨 Theme & Accessibility Engine**: Instant toggle via `ThemePickerWidget` between Charcoal Dark, Warm Light, High Contrast Dark, and High Contrast Light modes alongside `AccessibilityPreferences` (`ColorblindMode`, reduced motion, large touch targets, dyslexia-friendly spacing, `80%`–`150%` scaling) and `ReactiveFramePacer`. On the web, [`egui-web-accesskit`](https://github.com/Spodeian/egui-web-accesskit) mirrors egui's AccessKit tree into an HTML/ARIA overlay so screen readers can read and operate the canvas UI.
+- **🎨 Theme & Accessibility Engine**: A Display menu chooses between Charcoal Dark, Warm Light, High Contrast Dark, and High Contrast Light modes alongside `AccessibilityPreferences` (`ColorblindMode`, reduced motion, large touch targets, dyslexia-friendly spacing, `80%`–`150%` scaling) and `ReactiveFramePacer`. On the web, [`egui-web-accesskit`](https://github.com/Spodeian/egui-web-accesskit) mirrors egui's AccessKit tree into an HTML/ARIA overlay so screen readers can read and operate the canvas UI.
 - **⌨️ Intuitive Keyboard Support**: Press `Enter` to submit items, `Ctrl+K` for Command Palette, `Ctrl+Z` / `Ctrl+Y` for Undo/Redo, `F11` for Zen Mode, `Ctrl+Shift+L` to copy a shareable `#state=` link, and `Escape` to close modals.
 - **📦 Data Interchange, Drag-and-Drop & File Downloads**:
   - Export and import formatted **JSON**, RFC 4180-compliant **CSV**, compact **Compressed BSON** (Zlib-compressed binary), self-contained **SVG** charts, printable **HTML** reports, and compressed `#state=<base64url>` shareable URL hashes.
@@ -156,7 +158,7 @@ cargo test -p web --test wasm_tests --target wasm32-unknown-unknown
 ```bash
 cd e2e && npm ci && npx playwright install chromium && npx playwright test
 ```
-Needs the release build in `crates/web/dist`. [TESTING.md](TESTING.md) describes each test layer and what belongs in it.
+Needs the built site in `dist/` (`cargo xtask build --env preview`). [TESTING.md](TESTING.md) describes each test layer and what belongs in it.
 
 ### 6. Run Static Analysis & Linter
 ```bash
@@ -167,11 +169,13 @@ cargo clippy --workspace --all-targets --all-features -- -D warnings
 
 ## 📦 Production Builds & Deployment
 
-### Static Serverless WASM Bundle (Trunk)
+### The site
 ```bash
-trunk build --release
+cargo xtask build --env preview      # or production
 ```
-The optimized output assets (`index.html`, `.wasm`, `.js`, `.css`, `_headers`, `manifest.json`, `sw.js`) will be located in `crates/web/dist/`.
+The site is written to `dist/public/`: the static pages, the app under `app/`, and `_headers`, the sitemap and the service worker. It needs `trunk`, and with the API also `worker-build` and `wrangler` (`npm ci --prefix e2e`, then put `e2e/node_modules/.bin` on your `PATH`).
+
+After changing the brand accent, regenerate the stylesheet: `cargo xtask css --out public/kit.css`.
 
 ### Cloudflare Pages (Build System v3)
 
@@ -185,21 +189,21 @@ bash deploy.sh
 - **Build System Version**: `v3` (2024/2026 build image)
 - **Framework Preset**: `None` (or `Custom`)
 - **Build Command**: `bash deploy.sh`
-- **Build Output Directory**: `crates/web/dist`
+- **Build Output Directory**: `dist/public`
 - **Environment Variables**:
   - `NODE_VERSION`: `24`
   - `RUST_VERSION`: `stable` (Optional if `rust-toolchain.toml` is present)
   - `CARGO_HOME`: `/opt/buildhome/.cargo`
 
-#### Local Preview with Wrangler:
+#### Local preview and deploying from your machine:
 ```bash
-trunk build --release
-npx wrangler pages dev crates/web/dist
+cargo xtask serve --env preview
+cargo xtask deploy --env preview   # deploys, then checks the pages and /api/health answer
 ```
 
 ### GitHub Pages Deployment
 
-The repository includes a ready-to-use GitHub Actions workflow in [`.github/workflows/static.yml`](.github/workflows/static.yml) that builds, minifies, and deploys your WASM web application to GitHub Pages whenever changes are pushed to `main`.
+The repository includes a ready-to-use GitHub Actions workflow in [`.github/workflows/static.yml`](.github/workflows/static.yml) that builds and deploys the site to GitHub Pages whenever changes are pushed to `main`.
 
 ### Native Desktop Binary
 ```bash
@@ -243,7 +247,7 @@ Run the workflow by hand (**Actions → Release → Run workflow**) to build eve
    - [`components/about.rs`](crates/app/src/components/about.rs): About page, `ThemePickerWidget`, `AccessibilityPreferences` controls, architecture details, and shortcuts.
    - [`components/modals.rs`](crates/app/src/components/modals.rs): Dialogs, multi-format import/export dialogs, and storage panels.
    - [`components/telemetry_viewer.rs`](crates/app/src/components/telemetry_viewer.rs): Telemetry KPIs and embedded `LogConsoleWidget`.
-4. **Update PWA & SEO Tags**: Customize `title`, meta description, OpenGraph tags, and icons in [`crates/web/index.html`](crates/web/index.html) and [`crates/web/manifest.json`](crates/web/manifest.json).
+4. **Update PWA & SEO Tags**: Customize `title`, meta description, OpenGraph tags, and icons in [`crates/egui-app/index.html`](crates/egui-app/index.html) and [`crates/shared/src/site.rs`](crates/shared/src/site.rs) and [`public/manifest.json`](public/manifest.json). Set your domain as `base_url` and in the app page before a production deploy: it checks that address answers.
 5. **Add API endpoints** (projects with `crates/api`): put the request and response types in [`crates/shared/src/api.rs`](crates/shared/src/api.rs), so the client and the server share them; add the handler and its route in [`crates/api/src/lib.rs`](crates/api/src/lib.rs), returning `ApiError` for failures so every error is an RFC 9457 problem; then add its cases to [`crates/api/tests/api_tests.rs`](crates/api/tests/api_tests.rs). Storage (KV, D1, R2) is a binding in `wrangler.toml`, read from `env` in `crates/api/src/worker.rs` and passed to the router as state, so the routes stay testable without Cloudflare.
 
 ---

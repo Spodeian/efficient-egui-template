@@ -16,6 +16,7 @@ thiserror = { workspace = true }
 spodeian-parallel = { workspace = true }
 spodeian-export = { workspace = true }
 spodeian-persist = { workspace = true }
+spodeian-site = { workspace = true }
 spodeian-telemetry = { workspace = true }
 spodeian-tokens = { workspace = true }
 

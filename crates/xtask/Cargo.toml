@@ -1,0 +1,18 @@
+[package]
+name = "xtask"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Builds, checks and deploys the site: cargo xtask --help"
+publish = false
+
+[dependencies]
+leptos = { workspace = true }
+shared = { workspace = true }
+spodeian-leptos-ui = { workspace = true, features = ["ssr"] }
+spodeian-site = { workspace = true, features = ["build"] }
+
+[lints]
+workspace = true

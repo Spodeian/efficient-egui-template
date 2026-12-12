@@ -163,9 +163,11 @@ fn test_command_palette_execution_and_undo_redo_workflow() {
     assert_ne!(app.state.config.theme, initial_theme);
     assert_eq!(app.state.config.theme, initial_theme.next());
 
-    assert!(!app.state.config.dyslexia_friendly);
+    assert_eq!(app.shell.prefs.theme, Some(app.state.config.theme));
+
+    assert!(!app.shell.prefs.dyslexia);
     assert!(app.execute_command("a11y.dyslexia"));
-    assert!(app.state.config.dyslexia_friendly);
+    assert!(app.shell.prefs.dyslexia);
 
     let base_count = app.state.collection.total_count();
     app.record_undo_snapshot();

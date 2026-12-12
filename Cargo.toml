@@ -2,6 +2,17 @@
 resolver = "3"
 members = ["crates/*"]
 
+# What `cargo xtask` builds (spodeian-site, from spodeian-core): static pages around the egui
+# app at /app/.
+[workspace.metadata.spodeian]
+client = "none"
+# {% if include_cloudflare_pages %}{% if include_api %}
+worker = true
+# {% endif %}{% endif %}{% if include_pwa %}
+pwa = true
+# {% endif %}
+wrangler-envs = { preview = "preview" }
+
 # Shared metadata for all workspace packages
 [workspace.package]
 version = "0.4.0"
@@ -15,8 +26,7 @@ repository = "https://github.com/Spodeian/{{project-name}}"
 [workspace.dependencies]
 eframe = { version = "0.38", default-features = false, features = ["default_fonts"] }
 egui = { version = "0.38", default-features = false, features = ["default_fonts"] }
-# egui-web-accesskit's minor version is egui's, so bump the two together.
-egui-web-accesskit = "0.38"
+leptos = "0.8"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0"
 tracing = "0.1"
@@ -56,6 +66,8 @@ spodeian-export = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4
 spodeian-web-utils = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.3.0" }
 spodeian-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.3.0" }
 spodeian-persist = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.3.0" }
+spodeian-site = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.3.0" }
+spodeian-leptos-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.3.0" }
 
 # Lint policy shared by every crate (`[lints] workspace = true`).
 [workspace.lints.rust]

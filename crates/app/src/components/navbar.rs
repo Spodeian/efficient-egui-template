@@ -71,23 +71,7 @@ pub fn render_navbar(app: &mut TemplateApp, ui: &mut egui::Ui, constraints: &Scr
             }
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let theme_text = if constraints.is_mobile {
-                    app.state.config.theme.icon().to_string()
-                } else {
-                    format!(
-                        "{} {}",
-                        app.state.config.theme.icon(),
-                        app.state.config.theme.display_label()
-                    )
-                };
-
-                if ui
-                    .button(theme_text)
-                    .on_hover_text("Cycle visual themes (Ctrl+Shift+T)")
-                    .clicked()
-                {
-                    let _ = app.execute_command("theme.cycle");
-                }
+                spodeian_ui::site::prefs_menu(ui, &mut app.shell.prefs);
 
                 if use_compact_menu {
                     ui.menu_button("☰ Menu", |ui| {
@@ -95,7 +79,7 @@ pub fn render_navbar(app: &mut TemplateApp, ui: &mut egui::Ui, constraints: &Scr
                     });
                 } else {
                     if ui
-                        .selectable_label(app.state.config.dyslexia_friendly, "Aa")
+                        .selectable_label(app.shell.prefs.dyslexia, "Aa")
                         .on_hover_text("Toggle Dyslexia-Friendly Reading Mode (Ctrl+Shift+D)")
                         .clicked()
                     {
@@ -173,7 +157,7 @@ fn render_overflow_menu_items(app: &mut TemplateApp, ui: &mut egui::Ui) {
     ui.separator();
     if ui
         .selectable_label(
-            app.state.config.dyslexia_friendly,
+            app.shell.prefs.dyslexia,
             "Aa Dyslexia-Friendly Mode (Ctrl+Shift+D)",
         )
         .clicked()

@@ -59,8 +59,8 @@ pub fn render_about_page(
                         ui.label("Native desktop runner via eframe/winit with viewport configuration and mimalloc.");
                         ui.end_row();
 
-                        ui.label(egui::RichText::new("crates/web").strong().monospace());
-                        ui.label("WebAssembly client entrypoint, Trunk bundling, PWA service worker, and edge headers.");
+                        ui.label(egui::RichText::new("crates/egui-app").strong().monospace());
+                        ui.label("WebAssembly client entrypoint, bundled by Trunk and served at /app/.");
                         ui.end_row();
                     });
             });
@@ -189,6 +189,20 @@ pub fn render_about_page(
                         ui.label("Supports JSON, CSV (RFC 4180), Compressed BSON, SVG Chart, and Printable HTML.");
                         ui.end_row();
                     });
+            });
+
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label("This site:");
+                for page in shared::SITE.pages {
+                    // The desktop app has no address of its own, so it needs the full one.
+                    let base = if cfg!(target_arch = "wasm32") {
+                        ""
+                    } else {
+                        shared::SITE.base_url
+                    };
+                    ui.hyperlink_to(page.nav_label, format!("{base}{}", page.path));
+                }
             });
 
             ui.add_space(20.0);
