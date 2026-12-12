@@ -1,5 +1,8 @@
 # Cargo Configuration for Serverless & Desktop Template
 
+[alias]
+xtask = "run -p xtask --"
+
 [target.wasm32-unknown-unknown]
 rustflags = [
     # 1. Universal baseline WebAssembly instructions (Safe for mobile WebKit/Safari & desktop)

@@ -228,44 +228,31 @@ pub fn render_dialogs(app: &mut TemplateApp, ui: &mut egui::Ui) {
 
                     ui.heading("Theme, Accessibility & Display Settings");
                     ui.add_space(4.0);
-                    let mut config_changed = false;
-                    if ui
-                        .add(spodeian_ui::ThemePickerWidget::new(
-                            &mut app.state.config.theme,
-                        ))
-                        .changed()
-                    {
-                        config_changed = true;
-                    }
+                    spodeian_ui::site::prefs_menu(ui, &mut app.shell.prefs);
                     ui.add_space(4.0);
-                    if spodeian_ui::render_accessibility_panel(
-                        ui,
-                        &mut app.state.config.accessibility,
-                    ) {
-                        config_changed = true;
-                    }
+                    egui::ComboBox::from_label("Colour vision (charts and reports)")
+                        .selected_text(format!("{:?}", app.shell.prefs.colorblind))
+                        .show_ui(ui, |ui| {
+                            use shared::ColorblindMode as Mode;
+                            for mode in [
+                                Mode::None,
+                                Mode::Deuteranopia,
+                                Mode::Protanopia,
+                                Mode::Tritanopia,
+                                Mode::Monochrome,
+                            ] {
+                                let label = format!("{mode:?}");
+                                ui.selectable_value(&mut app.shell.prefs.colorblind, mode, label);
+                            }
+                        });
                     ui.add_space(4.0);
                     if ui
                         .checkbox(
-                            &mut app.state.config.dyslexia_friendly,
-                            "Dyslexia-Friendly Reading (larger typography & expanded spacing)",
+                            &mut app.state.config.accessibility.large_touch_targets,
+                            "Large touch targets",
                         )
                         .changed()
                     {
-                        config_changed = true;
-                    }
-                    ui.horizontal(|ui| {
-                        ui.label("UI Scale (%):");
-                        let mut scale = app.state.config.ui_scale_percent.clamp(80, 150) as i32;
-                        if ui
-                            .add(egui::Slider::new(&mut scale, 80..=150).suffix("%"))
-                            .changed()
-                        {
-                            app.state.config.ui_scale_percent = scale as u16;
-                            config_changed = true;
-                        }
-                    });
-                    if config_changed {
                         app.persist_state();
                     }
 

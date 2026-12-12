@@ -10,12 +10,17 @@ pub use components::*;
 pub use storage_manager::*;
 
 use eframe::egui;
+use shared::SITE;
 use shared::{
     AppState, ItemCollection, Priority, ThemeMode, decode_shareable_url_hash,
     encode_shareable_url_hash, export_to_compressed_bson, export_to_csv, export_to_json,
     export_to_printable_html, export_to_svg, import_from_compressed_bson, import_from_csv,
     import_from_json,
 };
+#[cfg(not(target_arch = "wasm32"))]
+use spodeian_site::prefs::SystemPreferences;
+use spodeian_site::prefs::{MotionPreference, Preferences};
+use spodeian_ui::site::SiteUiState;
 pub use spodeian_ui::{CommandEntry, CommandPaletteWidget, ScreenConstraints, UndoStack};
 use std::collections::HashMap;
 #[allow(unused_imports)]
@@ -214,18 +219,20 @@ pub fn detect_shortcut_conflicts(commands: &[CommandEntry]) -> Vec<(String, Stri
 /// Thread-safe staging slot for an asynchronously read dropped file `(bytes, filename)`.
 pub type PendingDroppedFile = std::sync::Arc<std::sync::Mutex<Option<(Vec<u8>, String)>>>;
 
+/// Where the desktop app keeps the display choices; the browser uses the site kit's key.
+#[cfg(not(target_arch = "wasm32"))]
+const PREFS_KEY: &str = "prefs";
+
 /// Primary `eframe::App` state container and view controller.
 pub struct TemplateApp {
     /// Persistent root application state.
     pub state: AppState,
-    /// Last applied theme mode for change detection.
-    pub current_theme: Option<ThemeMode>,
-    /// Last applied dyslexia reading mode for change detection.
-    pub current_dyslexia_mode: Option<bool>,
-    /// Last applied UI scale percentage for change detection.
-    pub current_ui_scale_percent: Option<u16>,
-    /// Last applied accessibility preferences for change detection.
-    pub current_accessibility: Option<spodeian_tokens::AccessibilityPreferences>,
+    /// The visitor's display choices, shared with the static pages (core's site kit).
+    pub shell: SiteUiState,
+    /// The choices last written to storage, for change detection.
+    saved_prefs: Preferences,
+    /// Last theme and accessibility settings applied, for change detection.
+    current_accessibility: Option<(ThemeMode, spodeian_tokens::AccessibilityPreferences)>,
     /// Searchable command palette modal (`Ctrl+K` / `Cmd+K`).
     pub command_palette: CommandPaletteWidget,
     /// Bounded 64-step undo/redo collection history.
@@ -314,9 +321,8 @@ impl Default for TemplateApp {
         );
         Self {
             state,
-            current_theme: None,
-            current_dyslexia_mode: None,
-            current_ui_scale_percent: None,
+            shell: SiteUiState::default(),
+            saved_prefs: Preferences::default(),
             current_accessibility: None,
             command_palette: CommandPaletteWidget::new(default_template_commands()),
             undo_stack: UndoStack::new(64),
@@ -373,9 +379,32 @@ impl TemplateApp {
             AppState::new()
         });
         open_durable_store(&cc.egui_ctx);
+        // Screen readers can't see inside a canvas: mirror egui's tree into the page, and
+        // recover keyboard focus when a widget disappears.
+        #[cfg(feature = "accesskit")]
+        spodeian_ui::web::install_accesskit(&cc.egui_ctx, "egui_canvas");
+
+        // In the browser the static pages and the app share one stored choice.
+        #[cfg(target_arch = "wasm32")]
+        let prefs = spodeian_site::web::load_web(SITE.id);
+        #[cfg(not(target_arch = "wasm32"))]
+        let prefs = cc
+            .storage
+            .and_then(|storage| storage.get_string(PREFS_KEY))
+            .map(|text| Preferences::decode(&text))
+            .unwrap_or_default();
+
+        // egui remembers its own zoom between runs, and `apply_prefs` only sets it on a
+        // change, so start from the stored choice.
+        cc.egui_ctx.set_zoom_factor(prefs.font_scale.value());
 
         Self {
             state,
+            shell: SiteUiState {
+                prefs,
+                ..Default::default()
+            },
+            saved_prefs: prefs,
             ..Default::default()
         }
     }
@@ -523,6 +552,7 @@ impl TemplateApp {
             }
             "theme.cycle" => {
                 self.state.config.theme = self.state.config.theme.next();
+                self.shell.prefs.theme = Some(self.state.config.theme);
                 self.persist_state();
                 self.set_status_toast(format!(
                     "Theme: {}",
@@ -531,14 +561,14 @@ impl TemplateApp {
                 true
             }
             "a11y.dyslexia" => {
-                self.state.config.dyslexia_friendly = !self.state.config.dyslexia_friendly;
-                self.persist_state();
+                self.shell.prefs.dyslexia = !self.shell.prefs.dyslexia;
                 true
             }
             "a11y.reduced_motion" => {
-                self.state.config.accessibility.reduced_motion =
-                    !self.state.config.accessibility.reduced_motion;
-                self.persist_state();
+                self.shell.prefs.motion = Some(match self.shell.prefs.motion {
+                    Some(MotionPreference::Reduced) => MotionPreference::Full,
+                    _ => MotionPreference::Reduced,
+                });
                 true
             }
             "a11y.large_targets" => {
@@ -713,40 +743,41 @@ impl TemplateApp {
     }
 
     fn apply_theme(&mut self, ctx: &egui::Context) {
-        let theme = self.state.config.theme;
-        let dyslexia = self.state.config.dyslexia_friendly;
-        let scale_percent = self.state.config.ui_scale_percent.clamp(80, 150);
-        let mut a11y = self.state.config.accessibility;
-        a11y.high_contrast = a11y.high_contrast || theme.is_high_contrast();
+        spodeian_ui::site::apply_prefs(ctx, &SITE, &self.shell.prefs);
+        // Reports and share links are drawn in the theme on screen, which may be a high
+        // contrast one the system asked for.
+        #[cfg(target_arch = "wasm32")]
+        let mut system = spodeian_site::web::system_preferences();
+        #[cfg(not(target_arch = "wasm32"))]
+        let mut system = SystemPreferences::default();
+        if let Some(theme) = ctx.system_theme() {
+            system.dark = Some(theme == egui::Theme::Dark);
+        }
+        self.state.config.theme = self.shell.prefs.theme_for(system, SITE.default_theme);
+        self.state.config.accessibility.colorblind_mode = self.shell.prefs.colorblind;
+        #[cfg(target_arch = "wasm32")]
+        if self.shell.prefs != self.saved_prefs {
+            spodeian_site::web::save_web(SITE.id, &self.shell.prefs, None);
+        }
+        self.saved_prefs = self.shell.prefs;
 
-        if self.current_theme == Some(theme)
-            && self.current_dyslexia_mode == Some(dyslexia)
-            && self.current_ui_scale_percent == Some(scale_percent)
-            && self.current_accessibility == Some(a11y)
-        {
+        let mut a11y = self.state.config.accessibility;
+        a11y.high_contrast = self.state.config.theme.is_high_contrast();
+        // Motion follows the display choices, which `apply_prefs` applies.
+        a11y.reduced_motion = false;
+        // So does text size; a multiplier saved by an older build would override it.
+        a11y.font_scale_multiplier = 1.0;
+        let wanted = Some((self.state.config.theme, a11y));
+        if self.current_accessibility == wanted {
             return;
         }
-        self.current_theme = Some(theme);
-        self.current_dyslexia_mode = Some(dyslexia);
-        self.current_ui_scale_percent = Some(scale_percent);
-        self.current_accessibility = Some(a11y);
-
+        self.current_accessibility = wanted;
         ctx.all_styles_mut(|style| {
             let defaults = egui::Style::default();
-            style.text_styles = defaults.text_styles;
-            style.spacing = defaults.spacing;
-            if dyslexia {
-                for font_id in style.text_styles.values_mut() {
-                    font_id.size = (font_id.size * 1.12).round();
-                }
-                style.spacing.item_spacing = egui::vec2(10.0, 8.0);
-                style.spacing.button_padding = egui::vec2(14.0, 10.0);
-                style.spacing.indent = 22.0;
-            }
+            style.spacing.interact_size = defaults.spacing.interact_size;
+            style.spacing.button_padding = defaults.spacing.button_padding;
         });
-        spodeian_ui::apply_theme(ctx, theme);
         spodeian_ui::configure_accessible_focus(ctx, &a11y);
-        ctx.set_zoom_factor(self.state.config.clamped_ui_scale_factor());
     }
 
     fn handle_keyboard_shortcuts(&mut self, ctx: &egui::Context) {
@@ -941,6 +972,7 @@ impl eframe::App for TemplateApp {
                 &self.state
             };
             eframe::set_value(storage, eframe::APP_KEY, state_to_save);
+            storage.set_string(PREFS_KEY, self.shell.prefs.encode());
             storage.flush();
         }
         #[cfg(target_arch = "wasm32")]

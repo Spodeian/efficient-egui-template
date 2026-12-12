@@ -1,7 +1,8 @@
 [build]
-target = "crates/web/index.html"
-dist = "crates/web/dist"
-public_url = "/"
+# For `trunk serve` while developing; `cargo xtask build` passes its own paths.
+target = "crates/egui-app/index.html"
+dist = "dist/trunk"
+public_url = "/app/"
 wasm_opt = "0"
 
 [serve]

@@ -22,6 +22,10 @@ pub struct HealthResponse {
     pub version: String,
     /// Deployment environment (the `ENVIRONMENT` variable in `wrangler.toml`).
     pub environment: String,
+    /// `live` or `preview` (the `API_MODE` variable); `xtask deploy` checks it.
+    pub mode: String,
+    /// The routes this Worker serves.
+    pub routes: Vec<String>,
 }
 
 /// Response of `POST /api/items/summary`: aggregate figures for a collection.

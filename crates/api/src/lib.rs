@@ -26,6 +26,8 @@ mod worker;
 pub struct ApiConfig {
     /// Deployment environment reported by `/api/health`.
     pub environment: String,
+    /// `live` or `preview`, reported by `/api/health`.
+    pub mode: String,
 }
 
 /// Builds the API router. Every route lives under `/api`.
@@ -47,6 +49,8 @@ async fn health(State(config): State<ApiConfig>) -> Json<HealthResponse> {
         status: "ok".into(),
         version: env!("CARGO_PKG_VERSION").into(),
         environment: config.environment,
+        mode: config.mode,
+        routes: vec!["/api/health".into(), "/api/items/summary".into()],
     })
 }
 

@@ -7,7 +7,7 @@ Each layer tests what only it can see, and the fast layers carry the edge cases.
 | Unit and property | Models, export formats, validation rules and their invariants (`proptest` generates the inputs) | `crates/shared/tests` | `cargo test -p shared` |
 | App logic | Undo/redo, the command palette, imports, exports and shared links, driven through `TemplateApp` without a window | `crates/app/tests` | `cargo test -p app` |
 | API (HTTP) | Every route: status, headers, typed body, RFC 9457 errors, body and item limits. Requests go through the real `axum` router in-process, no network | `crates/api/tests` | `cargo test -p api` |
-| Browser (wasm) | DOM and storage behaviour in real headless browsers | `crates/web/tests` | `cargo test -p web --test wasm_tests --target wasm32-unknown-unknown` |
+| Browser (wasm) | DOM and storage behaviour in real headless browsers | `crates/egui-app/tests` | `cargo test -p web --test wasm_tests --target wasm32-unknown-unknown` |
 | End-to-end | The release build served the way production serves it (`wrangler dev`): the app starts without errors, its widgets are reachable through the accessibility tree, an item can be added through it, navigation works, axe finds no WCAG 2 A/AA violations, and the API answers through the Workers runtime | `e2e/tests` | see below |
 | Benchmarks | Export speed (Criterion), so regressions are measured, not guessed | `crates/shared/benches` | `cargo bench -p shared` |
 
@@ -20,7 +20,7 @@ cargo nextest run --workspace --exclude desktop
 ## End-to-end tests
 
 ```bash
-trunk build --release --public-url /   # build crates/web/dist first
+cargo xtask build --env preview   # build dist/ first
 cd e2e
 npm ci
 npx playwright install chromium

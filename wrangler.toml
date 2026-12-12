@@ -1,23 +1,18 @@
 name = "{{project-name}}"
 # {%- if include_api %}
-# The API Worker (crates/api), built by [build] below. Static files never run it: see
+# The API Worker (crates/api), built by `cargo xtask build`. Static files never run it: see
 # run_worker_first.
-main = "crates/api/build/index.js"
+main = "dist/worker/index.js"
 # {%- endif %}
 compatibility_date = "2026-11-23"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
 [assets]
-directory = "crates/web/dist"
-not_found_handling = "single-page-application"
+directory = "dist/public"
 # {%- if include_api %}
-# Files in crates/web/dist are served directly; only /api/* reaches the Worker (without this,
-# the single-page fallback would answer API paths with index.html).
+# Files in dist/public are served directly; only /api/* reaches the Worker.
 run_worker_first = ["/api/*"]
-
-[build]
-command = "worker-build --release crates/api"
 # {%- endif %}
 
 [observability]
@@ -32,6 +27,16 @@ enabled = true
 
 [vars]
 ENVIRONMENT = "production"
+API_MODE = "live"
+
+# `cargo xtask deploy --env preview` publishes here.
+[env.preview]
+name = "{{project-name}}-preview"
+workers_dev = true
+
+[env.preview.vars]
+ENVIRONMENT = "preview"
+API_MODE = "preview"
 
 # Optional staging/dev Worker environment under *.spodeian.trade:
 # [env.dev]

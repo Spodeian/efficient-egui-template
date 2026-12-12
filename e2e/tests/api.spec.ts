@@ -13,6 +13,8 @@ test("health answers with the build version", async ({ request }) => {
   const body = await response.json();
   expect(body.status).toBe("ok");
   expect(body.version).toMatch(/^\d+\.\d+\.\d+/);
+  // `xtask deploy` checks the mode.
+  expect(body.mode).toBe("live");
 });
 
 test("summary computes figures for a posted collection", async ({ request }) => {

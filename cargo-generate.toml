@@ -4,7 +4,7 @@ cargo_generate_version = ">=0.18.0"
 ignore = [
     "target",
     "dist",
-    "crates/web/dist",
+    "crates/egui-app/dist",
     ".wrangler",
     "crates/api/build",
     "e2e/node_modules",
@@ -39,7 +39,7 @@ default = true
 
 [placeholders.include_cloudflare_pages]
 type = "bool"
-prompt = "Include Cloudflare Pages deployment configuration (wrangler.toml, _headers, deploy.sh)?"
+prompt = "Include Cloudflare deployment configuration (wrangler.toml, deploy.sh)?"
 default = true
 
 [placeholders.include_mobile]
@@ -57,10 +57,10 @@ default = true
 ignore = ["crates/desktop"]
 
 [conditional.'!include_pwa']
-ignore = ["crates/web/sw.js", "crates/web/manifest.json"]
+ignore = ["public/manifest.json"]
 
 [conditional.'!include_cloudflare_pages']
-ignore = ["wrangler.toml", "crates/web/_headers", "deploy.sh"]
+ignore = ["wrangler.toml", "deploy.sh"]
 
 [conditional.'!include_mobile']
 ignore = [

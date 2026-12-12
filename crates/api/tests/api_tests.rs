@@ -30,6 +30,7 @@ async fn send(method: Method, uri: &str, body: Option<String>) -> Response {
         .expect("request builds");
     router(ApiConfig {
         environment: "test".into(),
+        mode: "preview".into(),
     })
     .oneshot(request)
     .await
@@ -83,6 +84,8 @@ async fn health_reports_version_and_environment() {
             status: "ok".into(),
             version: env!("CARGO_PKG_VERSION").into(),
             environment: "test".into(),
+            mode: "preview".into(),
+            routes: vec!["/api/health".into(), "/api/items/summary".into()],
         }
     );
 }
@@ -135,6 +138,7 @@ async fn summary_rejects_a_missing_content_type() {
         .expect("request builds");
     let response = router(ApiConfig {
         environment: "test".into(),
+        mode: "preview".into(),
     })
     .oneshot(request)
     .await
