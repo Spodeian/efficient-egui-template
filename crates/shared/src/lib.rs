@@ -4,6 +4,7 @@
 pub mod api;
 pub mod export;
 pub mod models;
+pub mod site;
 pub mod telemetry;
 
 pub use export::{
@@ -15,8 +16,9 @@ pub use export::{
 pub use models::{
     AccessibilityPreferences, AppConfig, AppPage, AppState, CURRENT_SCHEMA_VERSION, ColorblindMode,
     ComputeRuntimeSummary, Item, ItemCollection, PARAMETRIC_HARMONIC_WGSL_SHADER,
-    ParametricPreviewConfig, Priority, ThemeMode, default_schema_version, default_ui_scale_percent,
+    ParametricPreviewConfig, Priority, ThemeMode, default_schema_version,
 };
+pub use site::SITE;
 pub use telemetry::{
     TelemetryChannelMetric, TelemetryDashboardData, default_template_telemetry,
     refresh_telemetry_dashboard,

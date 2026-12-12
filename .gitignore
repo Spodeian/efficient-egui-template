@@ -9,7 +9,7 @@ lcov.info
 
 # Trunk Web & WASM Bundler Artifacts
 /dist/
-/crates/web/dist/
+/crates/egui-app/dist/
 .stage/
 
 # Wrangler / Cloudflare Local State Caches

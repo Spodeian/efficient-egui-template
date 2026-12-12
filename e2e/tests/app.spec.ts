@@ -32,14 +32,14 @@ test.afterEach(() => {
 });
 
 test("the app starts and exposes its widgets to assistive technology", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/app/");
   await ready(page);
   await expect(page.getByRole("progressbar")).toHaveAccessibleName(/Task completion progress/);
   await expect(page.getByRole("button", { name: /Dashboard/ })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("an item can be added through the accessibility tree", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/app/");
   await ready(page);
   const title = `E2E item ${Date.now()}`;
 
@@ -51,7 +51,7 @@ test("an item can be added through the accessibility tree", async ({ page }) => 
 });
 
 test("navigation switches pages", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/app/");
   await ready(page);
   await press(page, "button", /Analytics/);
   await expect(page.getByRole("button", { name: /Analytics/ }).first()).toHaveAttribute(
@@ -61,7 +61,7 @@ test("navigation switches pages", async ({ page }) => {
 });
 
 test("the accessibility tree has no detectable WCAG 2 A/AA violations", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/app/");
   await ready(page);
   // The canvas pixels are not inspectable; axe checks the ARIA tree screen readers read.
   const results = await new AxeBuilder({ page })
@@ -70,4 +70,23 @@ test("the accessibility tree has no detectable WCAG 2 A/AA violations", async ({
     .exclude("input[autocapitalize='off']:not([data-accesskit-id])")
     .analyze();
   expect(results.violations).toEqual([]);
+});
+
+test("a display choice is stored where the static pages read it", async ({ page }) => {
+  await page.goto("/app/");
+  await ready(page);
+  await press(page, "button", /Display/);
+  await page.getByRole("radio", { name: "Light", exact: true }).dispatchEvent("click");
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("egui-template.prefs")))
+    .toContain("light");
+});
+
+test("the static pages are real, accessible pages", async ({ page }) => {
+  for (const path of ["/", "/about", "/help", "/privacy"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+    expect(results.violations, path).toEqual([]);
+  }
 });

@@ -14,5 +14,8 @@ async fn fetch(
     let environment = env
         .var("ENVIRONMENT")
         .map_or_else(|_| "unknown".into(), |v| v.to_string());
-    Ok(router(ApiConfig { environment }).call(req).await?)
+    let mode = env
+        .var("API_MODE")
+        .map_or_else(|_| "unknown".into(), |v| v.to_string());
+    Ok(router(ApiConfig { environment, mode }).call(req).await?)
 }
