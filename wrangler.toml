@@ -1,4 +1,4 @@
-name = "e2e-check"
+name = "{{project-name}}"
 # {%- if include_api %}
 # The API Worker (crates/api), built by `cargo xtask build`. Static files never run it: see
 # run_worker_first.
@@ -31,7 +31,7 @@ API_MODE = "live"
 
 # `cargo xtask deploy --env preview` publishes here.
 [env.preview]
-name = "e2e-check-preview"
+name = "{{project-name}}-preview"
 workers_dev = true
 
 [env.preview.vars]
