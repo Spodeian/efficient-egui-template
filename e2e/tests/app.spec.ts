@@ -90,3 +90,9 @@ test("the static pages are real, accessible pages", async ({ page }) => {
     expect(results.violations, path).toEqual([]);
   }
 });
+
+test("a share link to the old address opens the app", async ({ page }) => {
+  await page.goto("/#state=not-a-real-state");
+  await expect(page).toHaveURL(/\/app\/#state=not-a-real-state$/);
+  await ready(page);
+});

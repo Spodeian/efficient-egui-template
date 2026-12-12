@@ -36,7 +36,7 @@ if [ -n "${CHROMEDRIVER:-}" ]; then
 else
   slow gap "wasm browser tests" "set CHROMEDRIVER to match your Chrome"
 fi
-if command -v trunk >/dev/null && command -v npx >/dev/null && command -v worker-build >/dev/null; then
+if command -v trunk >/dev/null && command -v npx >/dev/null && { [ ! -d crates/api ] || command -v worker-build >/dev/null; }; then
   slow step "e2e" template_e2e
 else
   slow missing "e2e" "trunk npx worker-build"

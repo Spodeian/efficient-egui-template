@@ -1,14 +1,20 @@
 // ============================================================================
 // Service Worker Registration for Offline PWA Capabilities
 // ============================================================================
+// {% if include_pwa %}
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
+    // Caches left by the worker this site used to ship.
+    window.caches?.keys().then((keys) =>
+      keys.filter((key) => key.startsWith('serverless-desktop-template-cache-'))
+        .forEach((key) => caches.delete(key)));
     navigator.serviceWorker
       .register('/sw.js')
       .then((reg) => console.log('ServiceWorker active on scope:', reg.scope))
       .catch((err) => console.log('ServiceWorker registration deferred:', err));
   });
 }
+// {% endif %}
 
 // ============================================================================
 // Progressive Web App (PWA) Install Prompt Engine

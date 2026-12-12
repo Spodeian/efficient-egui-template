@@ -230,6 +230,22 @@ pub fn render_dialogs(app: &mut TemplateApp, ui: &mut egui::Ui) {
                     ui.add_space(4.0);
                     spodeian_ui::site::prefs_menu(ui, &mut app.shell.prefs);
                     ui.add_space(4.0);
+                    egui::ComboBox::from_label("Colour vision (charts and reports)")
+                        .selected_text(format!("{:?}", app.shell.prefs.colorblind))
+                        .show_ui(ui, |ui| {
+                            use shared::ColorblindMode as Mode;
+                            for mode in [
+                                Mode::None,
+                                Mode::Deuteranopia,
+                                Mode::Protanopia,
+                                Mode::Tritanopia,
+                                Mode::Monochrome,
+                            ] {
+                                let label = format!("{mode:?}");
+                                ui.selectable_value(&mut app.shell.prefs.colorblind, mode, label);
+                            }
+                        });
+                    ui.add_space(4.0);
                     if ui
                         .checkbox(
                             &mut app.state.config.accessibility.large_touch_targets,

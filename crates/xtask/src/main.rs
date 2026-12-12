@@ -10,7 +10,9 @@ use spodeian_site::build::pipeline::Error;
 use spodeian_site::build::xtask::{XtaskConfig, main_with};
 use spodeian_site::manifest::PageDef;
 
-const HEAD: &str = "<link rel=\"stylesheet\" href=\"/kit.css\">\
+// The script sends share links made when `/` was the app on to `/app/`.
+const HEAD: &str = "<script>if(location.hash.startsWith('#state='))location.replace('/app/'+location.hash)</script>\
+    <link rel=\"stylesheet\" href=\"/kit.css\">\
     <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">";
 
 /// Each page's content. A new page needs an entry in `SITE` and an arm here.

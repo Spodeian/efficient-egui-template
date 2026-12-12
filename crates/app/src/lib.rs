@@ -17,6 +17,8 @@ use shared::{
     export_to_printable_html, export_to_svg, import_from_compressed_bson, import_from_csv,
     import_from_json,
 };
+#[cfg(not(target_arch = "wasm32"))]
+use spodeian_site::prefs::SystemPreferences;
 use spodeian_site::prefs::{MotionPreference, Preferences};
 use spodeian_ui::site::SiteUiState;
 pub use spodeian_ui::{CommandEntry, CommandPaletteWidget, ScreenConstraints, UndoStack};
@@ -392,6 +394,10 @@ impl TemplateApp {
             .map(|text| Preferences::decode(&text))
             .unwrap_or_default();
 
+        // egui remembers its own zoom between runs, and `apply_prefs` only sets it on a
+        // change, so start from the stored choice.
+        cc.egui_ctx.set_zoom_factor(prefs.font_scale.value());
+
         Self {
             state,
             shell: SiteUiState {
@@ -738,11 +744,17 @@ impl TemplateApp {
 
     fn apply_theme(&mut self, ctx: &egui::Context) {
         spodeian_ui::site::apply_prefs(ctx, &SITE, &self.shell.prefs);
-        // Reports and share links are drawn in the theme on screen.
-        self.state.config.theme = self.shell.prefs.theme.unwrap_or(match ctx.theme() {
-            egui::Theme::Dark => ThemeMode::Dark,
-            egui::Theme::Light => ThemeMode::Light,
-        });
+        // Reports and share links are drawn in the theme on screen, which may be a high
+        // contrast one the system asked for.
+        #[cfg(target_arch = "wasm32")]
+        let mut system = spodeian_site::web::system_preferences();
+        #[cfg(not(target_arch = "wasm32"))]
+        let mut system = SystemPreferences::default();
+        if let Some(theme) = ctx.system_theme() {
+            system.dark = Some(theme == egui::Theme::Dark);
+        }
+        self.state.config.theme = self.shell.prefs.theme_for(system, SITE.default_theme);
+        self.state.config.accessibility.colorblind_mode = self.shell.prefs.colorblind;
         #[cfg(target_arch = "wasm32")]
         if self.shell.prefs != self.saved_prefs {
             spodeian_site::web::save_web(SITE.id, &self.shell.prefs, None);
@@ -753,6 +765,8 @@ impl TemplateApp {
         a11y.high_contrast = self.state.config.theme.is_high_contrast();
         // Motion follows the display choices, which `apply_prefs` applies.
         a11y.reduced_motion = false;
+        // So does text size; a multiplier saved by an older build would override it.
+        a11y.font_scale_multiplier = 1.0;
         let wanted = Some((self.state.config.theme, a11y));
         if self.current_accessibility == wanted {
             return;
