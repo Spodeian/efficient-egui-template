@@ -1,0 +1,16 @@
+# This repo's settings (ecosystem plan §18.8). Classes decide what changed lines need (§18.2):
+# the longest matching path wins, and anything not listed is standard.
+kind = "template"
+live_client_site = false
+coverage = 30 # total line coverage (30.51%); a release may not fall more than a point below it
+
+[classes]
+critical = ["crates/api/"] # enquiries
+standard = []
+surface = ["crates/app/", "crates/desktop/", "crates/egui-app/", "crates/xtask/"]
+experiment = []
+
+[[gap]]
+check = "wasm browser tests"
+reason = "CHROMEDRIVER not configured on this machine"
+review = "2027-01-15"
