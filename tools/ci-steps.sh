@@ -29,7 +29,19 @@ step "clippy" cargo clippy --workspace --exclude desktop --all-targets --all-fea
 step "clippy wasm32" cargo clippy -p app -p shared -p web --target wasm32-unknown-unknown -- -D warnings
 if [ -f crates/api/Cargo.toml ]; then step "clippy api wasm32" cargo clippy -p api --target wasm32-unknown-unknown -- -D warnings; fi
 slow step "docs" cargo doc --no-deps --workspace --exclude desktop
-step "tests" cargo nextest run --workspace --exclude desktop --profile ci
+# desktop needs the system toolchain, so it is left to GitHub Actions.
+test_pkgs=()
+for p in api app shared web xtask; do
+  if in_scope "$p" && { [ "$p" != api ] || [ -f crates/api/Cargo.toml ]; }; then test_pkgs+=(-p "$p"); fi
+done
+if [ ${#test_pkgs[@]} -gt 0 ]; then
+  _all_pkgs=("${PKGS[@]}")
+  PKGS=("${test_pkgs[@]}")
+  step "tests" run_tests --profile ci
+  PKGS=("${_all_pkgs[@]}")
+else
+  skip "tests" "only desktop changed"
+fi
 if [ -n "${CHROMEDRIVER:-}" ]; then
   slow step "wasm browser tests" env CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner \
     WASM_BINDGEN_TEST_TIMEOUT=60 cargo test -p web --test wasm_tests --target wasm32-unknown-unknown
