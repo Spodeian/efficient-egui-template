@@ -7,7 +7,18 @@ template_e2e() {
     cp wrangler.toml "$LOG/wrangler.toml.orig"
     sed -i "s/{{project-name}}/e2e-check/" wrangler.toml
   fi
-  (cd e2e && npm ci && npx playwright install chromium) \
+  (
+    cd e2e || exit 1
+    # Reinstall only when the lockfile changed since the last install (hash kept in node_modules).
+    lock_hash=$(git hash-object package-lock.json)
+    if [ ! -d node_modules ] || [ "$(cat node_modules/.lock-hash 2>/dev/null)" != "$lock_hash" ]; then
+      npm ci && echo "$lock_hash" >node_modules/.lock-hash || exit 1
+    fi
+    # The Playwright version decides the browser build, so the marker is tied to the lockfile too.
+    if [ ! -f node_modules/.browser-hash ] || [ "$(cat node_modules/.browser-hash)" != "$lock_hash" ]; then
+      npx playwright install chromium && echo "$lock_hash" >node_modules/.browser-hash || exit 1
+    fi
+  ) \
     && PATH="$PWD/e2e/node_modules/.bin:$PATH" cargo xtask build --env preview \
     && (cd e2e && npx playwright test) || status=1
   if [ -f wrangler.toml ]; then cp "$LOG/wrangler.toml.orig" wrangler.toml; fi
