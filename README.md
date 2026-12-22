@@ -123,16 +123,15 @@ graph TD
 
 ## 🚀 Development Quickstart
 
-### 1. Run Web App Locally (Trunk)
+### 1. Run Site & Web App Locally (`xtask`)
+Static pages live at `/` and the `egui` app is served at `/app/`.
 ```bash
-trunk serve
+cargo xtask build --env preview
+cargo xtask serve --env preview
 ```
-Open [http://localhost:8080](http://localhost:8080) in your browser. Live reloading is automatically enabled.
-
-To run the release build and the API together, as deployed:
+For standalone live-reload of the `egui` canvas crate during UI iteration:
 ```bash
-trunk build --release --public-url /
-npx wrangler dev        # app + /api/* on http://localhost:8787
+cargo xtask build --env preview && npx wrangler dev --config dist/wrangler.toml
 ```
 
 ### 2. Run Native Desktop App

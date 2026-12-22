@@ -51,3 +51,10 @@ graph TD
 - **Battery & Browser Frame Pacing (`ReactiveFramePacer`)**: Suppresses busy-loop repaints when idle and boosts cadence smoothly during hover/drag animations or modal transitions.
 - **Multi-Tier Storage & Backup**: The `storage_manager` module keeps the state in one IndexedDB record on web (loaded once, saved asynchronously and coalesced) and in eframe's storage file on desktop, while preserving schema evolution (`schema_version` + `StateMigrator`).
 - **Non-Destructive `#state=` URL Sharing**: Opening a `#state=` URL snapshots the user's pre-existing local workspace before rendering the shared preview banner (`Save Locally` vs. `Restore Local Data`).
+
+---
+
+## 5. WebAssembly Target Features (`.cargo/config.toml`)
+
+- `.cargo/config.toml` configures `wasm32-unknown-unknown` with `-C target-feature=+bulk-memory,+mutable-globals,+nontrapping-fptoint,+sign-ext,+reference-types`.
+- Keep these flags aligned with `wasm-opt` / `Trunk` so browsers without SIMD or extra proposals remain supported.
