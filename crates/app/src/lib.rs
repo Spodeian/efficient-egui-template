@@ -281,10 +281,6 @@ pub struct TemplateApp {
     pub new_item_description: String,
     /// Draft priority in the Dashboard add-item form.
     pub new_item_priority: Priority,
-    /// Optional priority filter in the Dashboard item list.
-    pub filter_priority: Option<Priority>,
-    /// Search query in the Dashboard item list.
-    pub search_query: String,
     /// Queried persistence backend & PWA diagnostics.
     pub storage_diag: StorageDiagnostics,
     /// Controls visibility of the Storage & Data Management modal.
@@ -350,8 +346,6 @@ impl Default for TemplateApp {
             new_item_title: String::new(),
             new_item_description: String::new(),
             new_item_priority: Priority::Medium,
-            filter_priority: None,
-            search_query: String::new(),
             storage_diag,
             show_storage_modal: false,
             show_telemetry_modal: false,

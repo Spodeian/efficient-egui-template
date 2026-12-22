@@ -34,7 +34,7 @@ const PAGES: &[PageDef] = &[
 ];
 
 /// The one description of this site. Change the brand, address and pages here.
-pub static SITE: SiteManifest = SiteManifest {
+pub const SITE: SiteManifest = SiteManifest {
     id: "egui-template",
     brand: Brand {
         name: "Serverless & Desktop Template",
