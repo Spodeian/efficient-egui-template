@@ -75,16 +75,24 @@ unsafe_code = "deny"
 
 [workspace.lints.clippy]
 unwrap_used = "warn"
+dbg_macro = "warn"
+undocumented_unsafe_blocks = "warn"
 
 [profile.release]
 opt-level = 3
 lto = "fat"
 codegen-units = 1
 panic = "abort"
-strip = true
+strip = "debuginfo"
 overflow-checks = false
 incremental = false
 rpath = false
+
+[profile.preview]
+inherits = "release"
+opt-level = "s"
+lto = "thin"
+codegen-units = 16
 
 [profile.release.build-override]
 opt-level = 2
@@ -92,9 +100,10 @@ codegen-units = 256
 
 [profile.bench]
 opt-level = 3
-lto = "fat"
-codegen-units = 1
-debug = false
+lto = "thin"
+codegen-units = 4
+debug = "line-tables-only"
+strip = "debuginfo"
 overflow-checks = false
 incremental = false
 
@@ -104,14 +113,19 @@ codegen-units = 256
 # Enough for line numbers in backtraces. tools/local-ci.sh uses the same setting.
 debug = "line-tables-only"
 
+[profile.dev.package."*"]
+opt-level = 1
+
 [profile.dev.build-override]
 opt-level = 2
 overflow-checks = false
 
 [profile.test]
-# Tests run in about a second, so build time dominates: opt-level 1 without LTO
-# builds in roughly half the time of opt-level 2 + thin LTO (measured, clean build)
-# and still runs the property tests fast. Line tables keep panic backtraces useful.
-opt-level = 1
+# Aligned with dev so cargo test and dev builds share compiled dependencies;
+# dependencies still build at opt-level = 1 so property tests stay fast.
+opt-level = 0
 lto = "off"
 debug = "line-tables-only"
+
+[profile.test.package."*"]
+opt-level = 1
