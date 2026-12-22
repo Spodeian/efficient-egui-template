@@ -198,24 +198,40 @@ pub fn render_item_list(app: &mut TemplateApp, ui: &mut egui::Ui, constraints: &
             }
 
             egui::ComboBox::from_id_salt("filter_priority_dropdown")
-                .selected_text(match app.filter_priority {
+                .selected_text(match app.state.config.filter_priority {
                     None => "All Priorities",
                     Some(p) => p.label(),
                 })
                 .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut app.filter_priority, None, "All Priorities");
-                    ui.selectable_value(&mut app.filter_priority, Some(Priority::Low), "Low");
-                    ui.selectable_value(&mut app.filter_priority, Some(Priority::Medium), "Medium");
-                    ui.selectable_value(&mut app.filter_priority, Some(Priority::High), "High");
                     ui.selectable_value(
-                        &mut app.filter_priority,
+                        &mut app.state.config.filter_priority,
+                        None,
+                        "All Priorities",
+                    );
+                    ui.selectable_value(
+                        &mut app.state.config.filter_priority,
+                        Some(Priority::Low),
+                        "Low",
+                    );
+                    ui.selectable_value(
+                        &mut app.state.config.filter_priority,
+                        Some(Priority::Medium),
+                        "Medium",
+                    );
+                    ui.selectable_value(
+                        &mut app.state.config.filter_priority,
+                        Some(Priority::High),
+                        "High",
+                    );
+                    ui.selectable_value(
+                        &mut app.state.config.filter_priority,
                         Some(Priority::Critical),
                         "Critical",
                     );
                 });
 
             ui.add(
-                egui::TextEdit::singleline(&mut app.search_query)
+                egui::TextEdit::singleline(&mut app.state.config.search_query)
                     .hint_text("Search items...")
                     .desired_width(if constraints.is_mobile { 130.0 } else { 180.0 }),
             );
@@ -226,8 +242,8 @@ pub fn render_item_list(app: &mut TemplateApp, ui: &mut egui::Ui, constraints: &
     ui.separator();
     ui.add_space(8.0);
 
-    let query = app.search_query.trim().to_lowercase();
-    let priority_filter = app.filter_priority;
+    let query = app.state.config.search_query.trim().to_lowercase();
+    let priority_filter = app.state.config.filter_priority;
 
     let mut item_ids_to_toggle = Vec::new();
     let mut item_ids_to_remove = Vec::new();
@@ -235,7 +251,7 @@ pub fn render_item_list(app: &mut TemplateApp, ui: &mut egui::Ui, constraints: &
     egui::ScrollArea::vertical()
         .auto_shrink([false, false])
         .show(ui, |ui| {
-            let matching_items: Vec<_> = app
+            let matching_items: Vec<&shared::Item> = app
                 .state
                 .collection
                 .items
@@ -255,7 +271,6 @@ pub fn render_item_list(app: &mut TemplateApp, ui: &mut egui::Ui, constraints: &
                     }
                     true
                 })
-                .cloned()
                 .collect();
 
             if matching_items.is_empty() {

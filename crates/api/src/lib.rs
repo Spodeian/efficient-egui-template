@@ -54,10 +54,17 @@ async fn health(State(config): State<ApiConfig>) -> Json<HealthResponse> {
     })
 }
 
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SummaryRequest {
+    items: Vec<shared::Item>,
+}
+
 async fn summarize(
-    body: Result<Json<ItemCollection>, JsonRejection>,
+    body: Result<Json<SummaryRequest>, JsonRejection>,
 ) -> Result<Json<ItemSummary>, ApiError> {
-    let Json(collection) = body?;
+    let Json(req) = body?;
+    let collection = ItemCollection { items: req.items };
     validate_collection(&collection).map_err(ApiError::Invalid)?;
     Ok(Json(ItemSummary::from(&collection)))
 }

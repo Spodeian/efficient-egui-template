@@ -158,6 +158,17 @@ async fn summary_rejects_wrong_field_types() {
 }
 
 #[tokio::test]
+async fn summary_rejects_unknown_fields() {
+    let response = send(
+        Method::POST,
+        "/api/items/summary",
+        Some(r#"{"items":[],"extra":1}"#.into()),
+    )
+    .await;
+    assert_problem(response, StatusCode::UNPROCESSABLE_ENTITY, "unknown field").await;
+}
+
+#[tokio::test]
 async fn summary_rejects_empty_titles() {
     let collection = ItemCollection {
         items: vec![Item::new("a", "  ", "", Priority::Low)],
