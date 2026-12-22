@@ -339,9 +339,9 @@ impl ComputeRuntimeSummary {
         let runtime_label = if cfg!(not(target_arch = "wasm32")) {
             Cow::Borrowed("Native Desktop")
         } else if simd128_enabled {
-            Cow::Borrowed("WASM32 Browser + SIMD128 Sequential")
+            Cow::Borrowed("WASM32 Browser + SIMD128 Sequential") // no-cover: wasm32-only branch
         } else {
-            Cow::Borrowed("WASM32 Portable Sequential")
+            Cow::Borrowed("WASM32 Portable Sequential") // no-cover: wasm32-only branch
         };
         Self {
             runtime_label,
