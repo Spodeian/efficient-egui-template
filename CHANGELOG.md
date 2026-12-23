@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- The static pages are built by `spodeian-site`'s Rust renderer, so the template no longer
+  depends on `leptos`. The "Open the app" link is now styled as a button.
+
 ### Changed
 - The template is built by core's `cargo xtask` (spodeian-core v4.4.0): real static pages (`/`, `/about`, `/help`, `/privacy`) from one manifest (`crates/shared/src/site.rs`), with the egui app at `/app/`. `trunk build` alone no longer builds the site. `crates/web` is now `crates/egui-app`, and the output is `dist/public`.
 - A browser test (`e2e/tests/egui.spec.ts`) checks time to first frame, the accessibility tree and focus recovery. The app page has a `<main>` landmark, and an idle focused window no longer redraws continuously.

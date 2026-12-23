@@ -26,7 +26,6 @@ repository = "https://github.com/Spodeian/{{project-name}}"
 [workspace.dependencies]
 eframe = { version = "0.38", default-features = false, features = ["default_fonts"] }
 egui = { version = "0.38", default-features = false, features = ["default_fonts"] }
-leptos = "0.8"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0"
 tracing = "0.1"
@@ -66,7 +65,6 @@ spodeian-web-utils = { git = "https://github.com/Spodeian/spodeian-core", tag = 
 spodeian-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v5.2.0" }
 spodeian-persist = { git = "https://github.com/Spodeian/spodeian-core", tag = "v5.2.0" }
 spodeian-site = { git = "https://github.com/Spodeian/spodeian-core", tag = "v5.2.0" }
-spodeian-leptos-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v5.2.0" }
 
 # Lint policy shared by every crate (`[lints] workspace = true`).
 [workspace.lints.rust]
