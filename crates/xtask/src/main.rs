@@ -3,12 +3,11 @@
 use std::path::Path;
 use std::process::ExitCode;
 
-use leptos::prelude::*;
 use shared::SITE;
-use spodeian_leptos_ui::site::{PageMeta, SiteShell, render_document};
+use spodeian_site::build::html::render_page;
 use spodeian_site::build::pipeline::Error;
 use spodeian_site::build::xtask::{XtaskConfig, main_with};
-use spodeian_site::manifest::PageDef;
+use spodeian_site::manifest::{Block, Link, PageDef};
 
 // The script sends share links made when `/` was the app on to `/app/`.
 const HEAD: &str = "<script>if(location.hash.startsWith('#state='))location.replace('/app/'+location.hash)</script>\
@@ -16,51 +15,41 @@ const HEAD: &str = "<script>if(location.hash.startsWith('#state='))location.repl
     <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">";
 
 /// Each page's content. A new page needs an entry in `SITE` and an arm here.
-fn content(id: &str) -> AnyView {
+fn content(id: &str) -> &'static [Block] {
     match id {
-        "home" => view! {
-            <p>"One app for the browser and the desktop, with offline support and screen-reader access."</p>
-            <p><a href="/app/">"Open the app"</a></p>
-        }
-        .into_any(),
-        "about" => view! {
-            <p>"Rust, egui and, when you keep it, a small JSON API on a Cloudflare Worker."</p>
-        }
-        .into_any(),
-        "help" => view! {
-            <h2>"Keyboard"</h2>
-            <ul>
-                <li>"Ctrl+K opens the command palette."</li>
-                <li>"Ctrl+Z and Ctrl+Y undo and redo."</li>
-                <li>"F11 hides everything but your content."</li>
-            </ul>
-            <h2>"Display"</h2>
-            <p>"The Display menu sets theme, motion, spacing and text size. They follow your system until you choose."</p>
-        }
-        .into_any(),
-        "privacy" => view! {
-            <p>"Your items and display choices are kept in this browser. Nothing is sent to a server unless you call the API yourself."</p>
-        }
-        .into_any(),
-        _ => ().into_any(),
+        "home" => &[
+            Block::Para(
+                "One app for the browser and the desktop, with offline support and screen-reader access.",
+            ),
+            Block::Cta(Link {
+                label: "Open the app",
+                href: "/app/",
+            }),
+        ],
+        "about" => &[Block::Para(
+            "Rust, egui and, when you keep it, a small JSON API on a Cloudflare Worker.",
+        )],
+        "help" => &[
+            Block::Heading("Keyboard"),
+            Block::List(&[
+                "Ctrl+K opens the command palette.",
+                "Ctrl+Z and Ctrl+Y undo and redo.",
+                "F11 hides everything but your content.",
+            ]),
+            Block::Heading("Display"),
+            Block::Para(
+                "The Display menu sets theme, motion, spacing and text size. They follow your system until you choose.",
+            ),
+        ],
+        "privacy" => &[Block::Para(
+            "Your items and display choices are kept in this browser. Nothing is sent to a server unless you call the API yourself.",
+        )],
+        _ => &[],
     }
 }
 
 fn render(page: &PageDef) -> Result<String, Error> {
-    // The renderer is handed a copy; the components borrow the manifest's own entry.
-    let id = page.id;
-    Ok(render_document(&SITE, HEAD, move || {
-        SITE.pages.iter().find(|p| p.id == id).map(|page| {
-            view! {
-                <SiteShell site=&SITE current=page.path.to_string()>
-                    <PageMeta site=&SITE page=page />
-                    <h1>{page.title}</h1>
-                    <p>{page.description}</p>
-                    {content(page.id)}
-                </SiteShell>
-            }
-        })
-    }))
+    Ok(render_page(&SITE, page, HEAD, content(page.id)))
 }
 
 fn main() -> ExitCode {
