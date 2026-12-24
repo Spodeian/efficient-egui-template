@@ -1,0 +1,13 @@
+# Written by cargo-generate. `bash tools/template-update.sh` reads it, and records `commit`.
+template = "https://github.com/Spodeian/efficient-egui-template"
+commit = ""
+name = "{{project-name}}"
+
+[values]
+include_xtask = {{include_xtask}}
+include_desktop = {{include_desktop}}
+include_pwa = {{include_pwa}}
+include_cloudflare_pages = {{include_cloudflare_pages}}
+include_mobile = {{include_mobile}}
+{% if include_cloudflare_pages %}include_api = {{include_api}}
+{% endif %}

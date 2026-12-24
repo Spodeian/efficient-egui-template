@@ -36,6 +36,10 @@ Available `cargo-generate.toml` template flags (all default to `true` except `in
 - `include_api` (asked when `include_cloudflare_pages` is on): `crates/api`, a JSON API served by the same Cloudflare Worker under `/api/*`
 - `include_mobile`: Android/iOS support: the `android_main`/`ios_main` entry points in `crates/app`, the `android/` Gradle and `ios/` XcodeGen host projects, the `scripts/build-android.*` and `scripts/build-ios.*` scripts, the mobile toolchain targets and the `mobile.yml` CI check
 
+Later template changes reach a generated project with `bash tools/template-update.sh`. It reads the
+answers in `.template.toml` (keep it committed), merges what changed since, stages the result for you
+to review, and leaves conflict markers where you and the template changed the same lines.
+
 > **License notice:** Generated projects inherit the template's PolyForm Noncommercial 1.0.0 (`LICENSE`) terms unless a separate commercial license is granted.
 
 ### Without `xtask` (the default)

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking for generated projects:** the demo application is gone (dashboard and analytics pages, import/export and share links, command palette, undo, zen mode, telemetry and storage windows, WGSL shader, benchmarks). The app is now a small saved list on the site kit's shell. `POST /api/items/summary` takes `{id, title, done}` items and answers `{total, done}`. Saved data from earlier builds is not carried over.
 
 ### Added
+- `.template.toml` and `tools/template-update.sh`: a generated project can replay later template changes into itself, with or without `include_xtask`.
 - `tools/template-check.sh` generates, checks, builds and browses a project for each option set; its `--files` mode runs with `tools/local-ci.sh`.
 
 ### Changed
