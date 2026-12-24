@@ -36,7 +36,7 @@ pub enum ExportError {
     Spodeian(#[from] spodeian_export::ExportError),
 }
 
-fn normalize_state_version(mut state: AppState) -> AppState {
+const fn normalize_state_version(mut state: AppState) -> AppState {
     if state.schema_version < CURRENT_SCHEMA_VERSION {
         state.schema_version = CURRENT_SCHEMA_VERSION;
     }
@@ -252,7 +252,7 @@ pub fn decode_shareable_url_hash(hash_or_url: &str) -> Result<AppState, ExportEr
     import_from_compressed_bson(&bytes).map_err(ExportError::Bson)
 }
 
-fn priority_palette_hex(mode: ColorblindMode) -> [&'static str; 4] {
+const fn priority_palette_hex(mode: ColorblindMode) -> [&'static str; 4] {
     match mode {
         ColorblindMode::None => ["#ef4444", "#f97316", "#38bdf8", "#94a3b8"],
         ColorblindMode::Deuteranopia => ["#d95f02", "#e6ab02", "#3b82f6", "#94a3b8"],
@@ -263,6 +263,7 @@ fn priority_palette_hex(mode: ColorblindMode) -> [&'static str; 4] {
 }
 
 /// Generates an accessible, standalone SVG priority breakdown and completion chart for `state`.
+#[must_use]
 pub fn export_to_svg(state: &AppState) -> String {
     let counts = state.collection.priority_counts();
     let max_count = counts.iter().copied().max().unwrap_or(1).max(1);
@@ -340,6 +341,7 @@ pub fn export_to_svg(state: &AppState) -> String {
 }
 
 /// Generates a zero-dependency, self-contained HTML5 printable report embedding [`export_to_svg`].
+#[must_use]
 pub fn export_to_printable_html(state: &AppState) -> String {
     let total = state.collection.total_count();
     let completed = state.collection.completed_count();

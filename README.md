@@ -159,7 +159,7 @@ cargo nextest run --workspace
 
 ### 4. Run WebAssembly Browser Tests
 ```bash
-cargo test -p web --test wasm_tests --target wasm32-unknown-unknown
+cargo test -p egui-app --test wasm_tests --target wasm32-unknown-unknown
 ```
 
 ### 5. Run End-to-End Tests (Playwright)

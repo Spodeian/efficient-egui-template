@@ -1,4 +1,5 @@
 //! Demonstrates JSON, CSV, compressed BSON, shareable URL hash, SVG, and printable HTML5 export.
+#![allow(clippy::print_stdout)] // The output is the result.
 
 use shared::{
     AppState, Item, ParametricPreviewConfig, Priority, decode_shareable_url_hash,

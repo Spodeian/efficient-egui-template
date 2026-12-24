@@ -1,4 +1,5 @@
 //! The static pages around the egui app, and the `cargo xtask` commands that build them.
+#![allow(clippy::print_stdout, clippy::print_stderr)] // A command line tool.
 
 use std::path::Path;
 use std::process::ExitCode;

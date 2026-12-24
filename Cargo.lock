@@ -1208,6 +1208,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "egui-app"
+version = "0.4.0"
+dependencies = [
+ "app",
+ "console_error_panic_hook",
+ "eframe",
+ "spodeian-telemetry",
+ "tracing",
+ "tracing-subscriber",
+ "tracing-web",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "wasm-bindgen-test",
+ "web-sys",
+]
+
+[[package]]
 name = "egui-focus-recovery"
 version = "0.38.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4783,23 +4800,6 @@ dependencies = [
  "log",
  "once_cell",
  "pkg-config",
-]
-
-[[package]]
-name = "web"
-version = "0.4.0"
-dependencies = [
- "app",
- "console_error_panic_hook",
- "eframe",
- "spodeian-telemetry",
- "tracing",
- "tracing-subscriber",
- "tracing-web",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "wasm-bindgen-test",
- "web-sys",
 ]
 
 [[package]]

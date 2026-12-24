@@ -1,4 +1,4 @@
-//! The site's manifest: what `cargo xtask build` renders, and what the app shares with it.
+//! The site's manifest: what the build renders, and what the app shares with it.
 
 use spodeian_site::manifest::{Brand, Link, LinkGroup, PageDef, SiteManifest, page};
 // {%- if include_xtask %}
