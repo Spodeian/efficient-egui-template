@@ -1,10 +1,11 @@
 // What every egui app on the site kit must do (plan P7c). An app copies this file and edits
 // the four values below; see docs/EGUI_APPS.md in spodeian-core.
+import { existsSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 /** Where the app is mounted. */
-const APP = "/app/";
+const APP = existsSync("../crates/xtask") ? "/app/" : "/";
 /** A button on the first screen. */
 const FIRST_CONTROL = /Add Item/;
 /**

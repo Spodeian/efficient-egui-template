@@ -91,8 +91,16 @@ fi
 export PATH="$PWD/e2e/node_modules/.bin:$PATH"
 
 # 6. Deploy when asked (`deploy` builds first, then checks the result answers).
-if [ "${CLOUDFLARE_WORKER_DEPLOY:-false}" = "true" ]; then
-    cargo xtask deploy --env "$SITE_ENV"
+if [ -d crates/xtask ]; then
+    if [ "${CLOUDFLARE_WORKER_DEPLOY:-false}" = "true" ]; then
+        cargo xtask deploy --env "$SITE_ENV"
+    else
+        cargo xtask build --env "$SITE_ENV"
+    fi
 else
-    cargo xtask build --env "$SITE_ENV"
+    bash scripts/build.sh "$SITE_ENV"
+    if [ "${CLOUDFLARE_WORKER_DEPLOY:-false}" = "true" ]; then
+        # `production` is wrangler.toml's top level.
+        if [ "$SITE_ENV" = production ]; then wrangler deploy; else wrangler deploy --env "$SITE_ENV"; fi
+    fi
 fi

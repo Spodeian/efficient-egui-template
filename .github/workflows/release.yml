@@ -86,7 +86,8 @@ jobs:
       - name: Build the site
         run: |
           if [ -f wrangler.toml ]; then sed -i "s/{{project-name}}/e2e-check/" wrangler.toml; npm ci --prefix e2e; fi
-          PATH="$PWD/e2e/node_modules/.bin:$PATH" cargo xtask build --env production
+          export PATH="$PWD/e2e/node_modules/.bin:$PATH"
+          if [ -d crates/xtask ]; then cargo xtask build --env production; else bash scripts/build.sh production; fi
 
       - name: Package the site
         run: |

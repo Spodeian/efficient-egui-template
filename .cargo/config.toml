@@ -1,7 +1,9 @@
 # Cargo Configuration for Serverless & Desktop Template
 
+# {%- if include_xtask %}
 [alias]
 xtask = "run -p xtask --"
+# {%- endif %}
 
 [target.wasm32-unknown-unknown]
 rustflags = [

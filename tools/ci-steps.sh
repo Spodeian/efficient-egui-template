@@ -1,6 +1,7 @@
 # This repo's checks. Sourced by tools/local-ci.sh, which explains `step`, `fresh`, `slow`,
 # `skip`, `gap` and `missing`. GitHub Actions repeats them on `main` (.github/workflows).
 
+site_build() { if [ -d crates/xtask ]; then cargo xtask build --env preview; else bash scripts/build.sh preview; fi; }
 template_e2e() {
   local status=0
   if [ -f wrangler.toml ]; then
@@ -19,7 +20,7 @@ template_e2e() {
       npx playwright install chromium && echo "$lock_hash" >node_modules/.browser-hash || exit 1
     fi
   ) \
-    && PATH="$PWD/e2e/node_modules/.bin:$PATH" cargo xtask build --env preview \
+    && PATH="$PWD/e2e/node_modules/.bin:$PATH" site_build \
     && (cd e2e && npx playwright test) || status=1
   if [ -f wrangler.toml ]; then cp "$LOG/wrangler.toml.orig" wrangler.toml; fi
   return $status
@@ -43,7 +44,7 @@ slow step "docs" cargo doc --no-deps --workspace --exclude desktop
 # desktop needs the system toolchain, so it is left to GitHub Actions.
 test_pkgs=()
 for p in api app shared web xtask; do
-  if in_scope "$p" && { [ "$p" != api ] || [ -f crates/api/Cargo.toml ]; }; then test_pkgs+=(-p "$p"); fi
+  if in_scope "$p" && { [ "$p" != api ] || [ -f crates/api/Cargo.toml ]; } && { [ "$p" != xtask ] || [ -d crates/xtask ]; }; then test_pkgs+=(-p "$p"); fi
 done
 if [ ${#test_pkgs[@]} -gt 0 ]; then
   _all_pkgs=("${PKGS[@]}")

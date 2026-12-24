@@ -1,0 +1,9 @@
+# `trunk serve` to develop; scripts/build.sh for a full build.
+[build]
+target = "crates/egui-app/index.html"
+dist = "dist/public"
+
+[serve]
+address = "127.0.0.1"
+port = 8080
+open = false

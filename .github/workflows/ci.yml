@@ -324,7 +324,8 @@ jobs:
         run: |
           # wrangler validates the Worker name; the template repo still has the placeholder.
           if [ -f wrangler.toml ]; then sed -i "s/{{project-name}}/e2e-check/" wrangler.toml; fi
-          PATH="$PWD/e2e/node_modules/.bin:$PATH" cargo xtask build --env preview
+          export PATH="$PWD/e2e/node_modules/.bin:$PATH"
+          if [ -d crates/xtask ]; then cargo xtask build --env preview; else bash scripts/build.sh preview; fi
       - name: Run end-to-end tests
         working-directory: e2e
         run: |
