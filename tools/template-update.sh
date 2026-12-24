@@ -30,7 +30,8 @@ url=${url:-$source}
 from=${from:-$(field commit)}
 name=$(field name)
 # The generator writes the authors into files, so regenerate as whoever generated the project.
-authors=$(field authors)
+# A literal TOML string, as a name may hold quotes.
+authors=$(tr -d '\r' <.template.toml | sed -n "s/^authors = '''\(.*\)'''\$/\1/p")
 if [ -n "$authors" ]; then
   export CARGO_NAME=${authors%% <*}
   case $authors in *'<'*) email=${authors##*<}; export CARGO_EMAIL=${email%>} ;; esac
