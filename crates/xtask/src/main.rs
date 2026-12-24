@@ -10,9 +10,7 @@ use spodeian_site::build::pipeline::Error;
 use spodeian_site::build::xtask::{XtaskConfig, main_with};
 use spodeian_site::manifest::{Block, Link, PageDef};
 
-// The script sends share links made when `/` was the app on to `/app/`.
-const HEAD: &str = "<script>if(location.hash.startsWith('#state='))location.replace('/app/'+location.hash)</script>\
-    <link rel=\"stylesheet\" href=\"/kit.css\">\
+const HEAD: &str = "<link rel=\"stylesheet\" href=\"/kit.css\">\
     <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">";
 
 /// Each page's content. A new page needs an entry in `SITE` and an arm here.
@@ -31,12 +29,8 @@ fn content(id: &str) -> &'static [Block] {
             "Rust, egui and, when you keep it, a small JSON API on a Cloudflare Worker.",
         )],
         "help" => &[
-            Block::Heading("Keyboard"),
-            Block::List(&[
-                "Ctrl+K opens the command palette.",
-                "Ctrl+Z and Ctrl+Y undo and redo.",
-                "F11 hides everything but your content.",
-            ]),
+            Block::Heading("The list"),
+            Block::Para("Type a title and press Enter to add an item. Tick it when it is done."),
             Block::Heading("Display"),
             Block::Para(
                 "The Display menu sets theme, motion, spacing and text size. They follow your system until you choose.",

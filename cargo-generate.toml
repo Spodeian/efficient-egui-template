@@ -14,13 +14,14 @@ ignore = [
     "Cargo.lock",
     "CHANGELOG.md",
     "CONTRIBUTING.md",
-    # CI that tests this template itself (runs cargo generate); meaningless in a generated project.
+    # What tests this template itself (runs cargo generate); meaningless in a generated project.
+    "tools/template-check.sh",
+    "tools/template-files.sh",
     ".github/workflows/template.yml",
 ]
-# Copied verbatim: GitHub `${{ }}` expressions, `{{` in format! strings and binaries break Liquid.
+# Copied verbatim: GitHub `${{ }}` expressions and binaries break Liquid.
 exclude = [
     ".github/**",
-    "crates/shared/src/export.rs",
     "**/*.png",
     "**/*.ico",
     "**/*.icns",

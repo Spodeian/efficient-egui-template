@@ -10,22 +10,10 @@ description = "Core business models, serialization, state management, and export
 [dependencies]
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
-bson = { workspace = true }
-base64 = { workspace = true }
 thiserror = { workspace = true }
-spodeian-export = { workspace = true }
 spodeian-persist = { workspace = true }
 spodeian-site = { workspace = true }
-spodeian-telemetry = { workspace = true }
-spodeian-tokens = { workspace = true }
 
-[dev-dependencies]
-criterion = { workspace = true }
-proptest = { workspace = true }
-
-[[bench]]
-name = "serialization_benchmarks"
-harness = false
 
 [lints]
 workspace = true

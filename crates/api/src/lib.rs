@@ -13,9 +13,8 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post},
 };
-use shared::{
-    ItemCollection,
-    api::{HealthResponse, ItemSummary, MAX_BODY_BYTES, Problem, validate_collection},
+use shared::api::{
+    HealthResponse, InvalidItems, ItemSummary, MAX_BODY_BYTES, Problem, SummaryRequest,
 };
 
 #[cfg(target_arch = "wasm32")]
@@ -54,19 +53,11 @@ async fn health(State(config): State<ApiConfig>) -> Json<HealthResponse> {
     })
 }
 
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct SummaryRequest {
-    items: Vec<shared::Item>,
-}
-
 async fn summarize(
     body: Result<Json<SummaryRequest>, JsonRejection>,
 ) -> Result<Json<ItemSummary>, ApiError> {
     let Json(req) = body?;
-    let collection = ItemCollection { items: req.items };
-    validate_collection(&collection).map_err(ApiError::Invalid)?;
-    Ok(Json(ItemSummary::from(&collection)))
+    Ok(Json(shared::api::summarize(&req.items)?))
 }
 
 async fn not_found() -> ApiError {
@@ -90,7 +81,7 @@ pub enum ApiError {
     /// The body was not valid JSON for the endpoint, or was too large.
     BadRequest(JsonRejection),
     /// The body parsed but broke a validation rule.
-    Invalid(String),
+    Invalid(InvalidItems),
     /// No route matched.
     NotFound,
 }
@@ -101,12 +92,18 @@ impl From<JsonRejection> for ApiError {
     }
 }
 
+impl From<InvalidItems> for ApiError {
+    fn from(reason: InvalidItems) -> Self {
+        Self::Invalid(reason)
+    }
+}
+
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let (status, detail) = match self {
             // The rejection already knows the right status (400, 413, 415, 422).
             Self::BadRequest(rejection) => (rejection.status(), rejection.body_text()),
-            Self::Invalid(reason) => (StatusCode::UNPROCESSABLE_ENTITY, reason),
+            Self::Invalid(reason) => (StatusCode::UNPROCESSABLE_ENTITY, reason.to_string()),
             Self::NotFound => (
                 StatusCode::NOT_FOUND,
                 "no API route matches this path".into(),

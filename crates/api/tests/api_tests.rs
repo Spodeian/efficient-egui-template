@@ -13,8 +13,8 @@ use axum::{
 use proptest::prelude::*;
 use serde::de::DeserializeOwned;
 use shared::{
-    Item, ItemCollection, Priority,
-    api::{HealthResponse, ItemSummary, MAX_BODY_BYTES, MAX_ITEMS, Problem},
+    Item,
+    api::{HealthResponse, ItemSummary, MAX_BODY_BYTES, MAX_ITEMS, Problem, SummaryRequest},
 };
 use tower::ServiceExt;
 
@@ -52,9 +52,17 @@ fn content_type(response: &Response) -> &str {
         .unwrap_or_default()
 }
 
-async fn post_summary(collection: &ItemCollection) -> Response {
-    let body = serde_json::to_string(collection).expect("collection serializes");
+async fn post_summary(items: Vec<Item>) -> Response {
+    let body = serde_json::to_string(&SummaryRequest { items }).expect("request serializes");
     send(Method::POST, "/api/items/summary", Some(body)).await
+}
+
+fn item(id: u64, title: &str, done: bool) -> Item {
+    Item {
+        id,
+        title: title.into(),
+        done,
+    }
 }
 
 async fn assert_problem(response: Response, status: StatusCode, detail_contains: &str) {
@@ -103,26 +111,12 @@ async fn responses_are_never_cached_or_sniffed() {
 // --- summary ---------------------------------------------------------------------------
 
 #[tokio::test]
-async fn summary_of_sample_data_matches_the_model() {
-    let collection = ItemCollection::with_sample_data();
-
-    let response = post_summary(&collection).await;
+async fn summary_counts_the_items() {
+    let response = post_summary(vec![item(1, "a", true), item(2, "b", false)]).await;
 
     assert_eq!(response.status(), StatusCode::OK);
     let summary: ItemSummary = json(response).await;
-    assert_eq!(summary.total, 4);
-    assert_eq!(summary.completed, 1);
-    assert_eq!(summary.pending, 3);
-    assert_eq!(summary.high_priority_pending, 2);
-    assert_eq!(summary.by_priority, [1, 1, 1, 1]);
-    assert!((summary.completion_ratio - 0.25).abs() < f32::EPSILON);
-}
-
-#[tokio::test]
-async fn summary_of_empty_collection_is_all_zero() {
-    let summary: ItemSummary = json(post_summary(&ItemCollection::new()).await).await;
-    assert_eq!(summary.total, 0);
-    assert!(summary.completion_ratio.abs() < f32::EPSILON);
+    assert_eq!(summary, ItemSummary { total: 2, done: 1 });
 }
 
 #[tokio::test]
@@ -170,27 +164,18 @@ async fn summary_rejects_unknown_fields() {
 
 #[tokio::test]
 async fn summary_rejects_empty_titles() {
-    let collection = ItemCollection {
-        items: vec![Item::new("a", "  ", "", Priority::Low)],
-    };
     assert_problem(
-        post_summary(&collection).await,
+        post_summary(vec![item(1, "  ", false)]).await,
         StatusCode::UNPROCESSABLE_ENTITY,
-        "items[0].title",
+        "items[0]",
     )
     .await;
 }
 
 #[tokio::test]
 async fn summary_rejects_duplicate_ids() {
-    let collection = ItemCollection {
-        items: vec![
-            Item::new("same", "one", "", Priority::Low),
-            Item::new("same", "two", "", Priority::Low),
-        ],
-    };
     assert_problem(
-        post_summary(&collection).await,
+        post_summary(vec![item(7, "one", false), item(7, "two", false)]).await,
         StatusCode::UNPROCESSABLE_ENTITY,
         "duplicate",
     )
@@ -199,15 +184,13 @@ async fn summary_rejects_duplicate_ids() {
 
 #[tokio::test]
 async fn summary_rejects_too_many_items() {
-    let collection = ItemCollection {
-        items: (0..=MAX_ITEMS)
-            .map(|i| Item::new(i.to_string(), "t", "", Priority::Low))
-            .collect(),
-    };
+    let items: Vec<Item> = (0..=MAX_ITEMS as u64)
+        .map(|i| item(i, "t", false))
+        .collect();
     // Under the byte limit, so the item limit is what fails.
-    assert!(serde_json::to_vec(&collection).expect("serializes").len() < MAX_BODY_BYTES);
+    assert!(serde_json::to_vec(&items).expect("serializes").len() < MAX_BODY_BYTES);
     assert_problem(
-        post_summary(&collection).await,
+        post_summary(items).await,
         StatusCode::UNPROCESSABLE_ENTITY,
         "too many items",
     )
@@ -241,44 +224,21 @@ async fn wrong_method_is_rejected() {
 
 // --- properties ------------------------------------------------------------------------
 
-fn arb_priority() -> impl Strategy<Value = Priority> {
-    prop_oneof![
-        Just(Priority::Low),
-        Just(Priority::Medium),
-        Just(Priority::High),
-        Just(Priority::Critical),
-    ]
-}
-
-fn arb_collection() -> impl Strategy<Value = ItemCollection> {
-    prop::collection::vec((arb_priority(), any::<bool>()), 0..50).prop_map(|specs| ItemCollection {
-        items: specs
-            .into_iter()
-            .enumerate()
-            .map(|(i, (priority, completed))| {
-                let mut item = Item::new(format!("id-{i}"), "title", "", priority);
-                item.completed = completed;
-                item
-            })
-            .collect(),
-    })
-}
-
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(64))]
 
-    /// Any valid collection gets a 200 whose counts add up.
+    /// Any valid list gets a 200 whose counts add up.
     #[test]
-    fn summary_counts_are_consistent(collection in arb_collection()) {
+    fn summary_counts_are_consistent(done in prop::collection::vec(any::<bool>(), 0..50)) {
+        let items: Vec<Item> = done.iter().enumerate()
+            .map(|(i, &done)| item(i as u64, "title", done))
+            .collect();
         let runtime = tokio::runtime::Runtime::new().expect("runtime starts");
-        let response = runtime.block_on(post_summary(&collection));
+        let response = runtime.block_on(post_summary(items));
         prop_assert_eq!(response.status(), StatusCode::OK);
         let summary: ItemSummary = runtime.block_on(json(response));
 
-        prop_assert_eq!(summary.total, collection.items.len());
-        prop_assert_eq!(summary.completed + summary.pending, summary.total);
-        prop_assert_eq!(summary.by_priority.iter().sum::<usize>(), summary.total);
-        prop_assert!(summary.high_priority_pending <= summary.pending);
-        prop_assert!((0.0..=1.0).contains(&summary.completion_ratio));
+        prop_assert_eq!(summary.total, done.len());
+        prop_assert_eq!(summary.done, done.iter().filter(|&&d| d).count());
     }
 }

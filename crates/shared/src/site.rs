@@ -25,7 +25,7 @@ const PAGES: &[PageDef] = &[
         "help",
         "/help",
         "Help",
-        "Keyboard shortcuts, and how to set the theme, motion, spacing and text size of the app.",
+        "How to use the list, and how to set the theme, motion, spacing and text size of the app.",
     )
     .nav(Nav::Primary)
     .sitemap("0.6"),
@@ -42,7 +42,8 @@ const PAGES: &[PageDef] = &[
 
 /// The one description of this site. Change the brand, address and pages here.
 pub const SITE: SiteManifest = SiteManifest {
-    id: "egui-template",
+    // Names the saved data, so no two projects share it.
+    id: "{{project-name}}",
     brand: Brand {
         name: "Serverless & Desktop Template",
         ..Brand::EMPTY

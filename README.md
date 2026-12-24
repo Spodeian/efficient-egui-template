@@ -9,7 +9,9 @@
 
 A production-ready, modular Rust & [`egui 0.38`](https://github.com/emilk/egui) / [`eframe 0.38`](https://docs.rs/eframe) template designed for high-performance **Serverless Web (WASM / Cloudflare Pages / PWA via Trunk)** and **Native Desktop (Windows, macOS, Linux via Winit)** applications.
 
-Featuring a complete example application with a **collapsible top bar** and **Zen Mode**, **persistent multi-page routing** (`Dashboard`, `Analytics`, and `About` views), **WebGPU WGSL compute readiness**, **interactive data management & SVG/HTML/share-link interchange**, and a **status footer**. See [`ARCHITECTURE.md`](ARCHITECTURE.md) for deep technical details.
+The app itself is deliberately small: a saved list on the site kit's shell. It shows where state,
+validation, display preferences and the API go, and is meant to be replaced. See
+[`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ---
 
@@ -61,8 +63,8 @@ The workspace is organized into four decoupled, single-responsibility crates, pl
 
 ```mermaid
 graph TD
-    Shared["crates/shared<br/>(Domain Models, JSON/CSV/BSON Serialization, Page Routing, State)"]
-    App["crates/app<br/>(egui UI Components, Responsive Layout, Views, Theme, Storage)"]
+    Shared["crates/shared<br/>(Saved state, validation, API contract, site manifest)"]
+    App["crates/app<br/>(The egui app on the site kit)"]
     Desktop["crates/desktop<br/>(Native Desktop Executable via eframe / Winit) + mimalloc"]
     Web["crates/egui-app<br/>(egui app at /app/, Trunk assets)"]
     Api["crates/api (optional)<br/>(JSON API on the Cloudflare Worker, /api/*)"]
@@ -75,8 +77,8 @@ graph TD
     Web --> Shared
 ```
 
-- **[`crates/shared`](crates/shared)**: Core domain models, business logic, configuration (`ThemeMode`, `AppConfig`, `AppPage`, `AppState`), and interchange serialization (JSON, CSV, and compressed BSON import/export).
-- **[`crates/app`](crates/app)**: Modular UI view controller and layout layer powered by `egui` & `eframe`. Contains responsive design helpers (`ScreenConstraints`), the light/dark theme engine, view components (`navbar`, `item_list`, `about`, `modals`), and persistent multi-tiered state management.
+- **[`crates/shared`](crates/shared)**: the saved state and its rules (`AppState`, `check_title`), the API's request and response types, and the site manifest.
+- **[`crates/app`](crates/app)**: `TemplateApp`: the kit's top bar, Display menu and About window, the list, and saving through `spodeian-persist`.
 - **[`crates/desktop`](crates/desktop)**: Native runner configured with `tracing` logging and native window viewport settings.
 - **[`crates/api`](crates/api)** (optional): a JSON API (`axum` on Cloudflare Workers via `workers-rs`). The Worker serves `dist/public` as static files and runs Rust only for `/api/*`, so the app stays a static, offline-capable bundle while the API shares its origin with no CORS. Request and response types live in `shared::api`, so client and server cannot drift. Endpoints: `GET /api/health` and `POST /api/items/summary`; errors are RFC 9457 `application/problem+json`.
 - **[`crates/egui-app`](crates/egui-app)**: the browser entrypoint of the app, served at `/app/`.
@@ -85,33 +87,13 @@ graph TD
 
 ---
 
-## ✨ Key Features
+## ✨ What the app shows
 
-- **⚡ Dual-Target Desktop & Serverless Web**: Compile identical UI logic to desktop native executables (Windows, macOS, Linux) or static client-side WASM bundles for Cloudflare Pages and GitHub Pages.
-- **🧭 Multi-Page Layout & Focus Modes**:
-  - **Collapsible Navigation Bar**: Global branding, view switcher (`Dashboard`, `Analytics`, & `About`), visual theme picker, `Tools` overflow menu (Undo/Redo, Export/Import, Telemetry/Logs, Storage, Zen Mode), and inline status toasts.
-  - **Dashboard Page**: Interactive item collection with real-time statistics, search & priority filtering, instant creation, and drag-and-drop `.json` / `.csv` / `.bson` file import.
-  - **Analytics Page**: KPI `PerformanceMetricCard`s, colorblind-safe priority breakdown chart, and interactive 2D pan/zoom parametric signal explorer (`ParametricPreviewConfig`) with `.svg` and printable `.html` exports.
-  - **About Page**: Architectural overview, embedded `ThemePickerWidget` & `AccessibilityPreferences` panel (`ColorblindMode`, reduced motion, large touch targets, UI scaling, dyslexia-friendly spacing), live runtime diagnostics, and keyboard shortcuts guide (`F11` Zen Mode, `Ctrl+K` Command Palette, `Ctrl+Shift+L` Share Link).
-  - **Shared-Link Banner & Bottom Status Footer**: Non-destructive preview/restore banner for `#state=` shared URLs, live storage tier indicator, quick page navigation links, and licensing notice.
-- **💾 Robust Multi-Tier State Persistence & Memory Protection**:
-  - **In-Memory Tier (RAM)**: Native Rust struct representation for sub-microsecond latency, 0-allocation query paths, and 60-120 FPS rendering. Includes bounded capacity (`MEMORY_WORKING_SET_LIMIT` = 100 items) to prevent browser tab and process memory exhaustion (OOM).
-  - **Browser (IndexedDB)**: the whole state is one IndexedDB record (`spodeian-cache` `IndexedDbStore`). It is read once at startup and written asynchronously, with a burst of changes coalesced into one write and unchanged states skipped, so the UI thread never blocks on storage. State from earlier versions (their IndexedDB record, or `localStorage`) is migrated on first run. Saved data that cannot be read is left untouched rather than overwritten.
-  - **Desktop**: eframe's storage file, written on exit and every 30 seconds.
-  - **Dual-Format Deserializer**: Attempts JSON deserialization first, seamlessly falling back to RON for backwards and forwards compatibility.
-  - **Active State Persistence**: Dispatches immediate saves on user interactions (adds, toggles, deletions, resets, imports, theme changes) in addition to window close / `beforeunload` events.
-  - **Storage Diagnostics Modal**: Live inspection of memory item count, capacity limits, active storage tier, and persistence status (persistent vs. ephemeral) with one-click permission requests (`StorageManager.persist()`).
-- **📱 Responsive & Touch-Friendly UI**: Layout automatically adapts across widescreen desktop monitors, tablets, and constrained mobile portrait viewports with adaptive element sizing and soft-wrap line calculations.
-- **🎨 Theme & Accessibility Engine**: A Display menu chooses between Charcoal Dark, Warm Light, High Contrast Dark, and High Contrast Light modes alongside `AccessibilityPreferences` (`ColorblindMode`, reduced motion, large touch targets, dyslexia-friendly spacing, `80%`–`150%` scaling) and `ReactiveFramePacer`. On the web, [`egui-web-accesskit`](https://github.com/Spodeian/egui-web-accesskit) mirrors egui's AccessKit tree into an HTML/ARIA overlay so screen readers can read and operate the canvas UI.
-- **⌨️ Intuitive Keyboard Support**: Press `Enter` to submit items, `Ctrl+K` for Command Palette, `Ctrl+Z` / `Ctrl+Y` for Undo/Redo, `F11` for Zen Mode, `Ctrl+Shift+L` to copy a shareable `#state=` link, and `Escape` to close modals.
-- **📦 Data Interchange, Drag-and-Drop & File Downloads**:
-  - Export and import formatted **JSON**, RFC 4180-compliant **CSV**, compact **Compressed BSON** (Zlib-compressed binary), self-contained **SVG** charts, printable **HTML** reports, and compressed `#state=<base64url>` shareable URL hashes.
-  - Built-in drag-and-drop file import (`.json`, `.csv`, `.bson`), clipboard feedback toast, and direct browser file download triggers (`trigger_text_download`, `trigger_binary_download`).
-- **📶 Offline Progressive Web App (PWA)**:
-  - Bundled local offline icons (192x192 and 512x512 maskable PNGs) meeting Lighthouse PWA installability requirements.
-  - Hybrid service worker caching strategy (**Network-First** for `index.html` to guarantee atomic releases; **Cache-First** for immutable, content-hashed `.wasm`, `.js`, and `.css` assets) with offline fallback.
-- **🛡️ SRI Minification Immunity**: Configured with `data-integrity="none"` in `index.html` to allow aggressive post-build asset minification (HTML, CSS, JS) without SRI hash mismatches or white screens.
-- **🚀 Automated CI/CD & Deployment Pipelines**: Pre-configured for Cloudflare Pages Build System v3 (`deploy.sh`), GitHub Pages (`.github/workflows/static.yml`), and full CI test suite with WASM browser tests (`.github/workflows/ci.yml`).
+- **One UI for browser, desktop and mobile.** `wgpu` by default, `glow` as a feature.
+- **The site kit's shell** (`spodeian-ui`): theme (light, dark, high contrast), motion, dyslexia-friendly text and text size, following the system until chosen. In the browser the choice is shared with the static pages.
+- **Saved state** (`spodeian-persist` `StoreHandle`): a versioned record in IndexedDB or a file. Data that cannot be read is left untouched rather than overwritten.
+- **Accessibility:** egui's AccessKit tree is mirrored into the page for screen readers, and keyboard focus is recovered when a widget disappears.
+- **Offline use** (PWA option) and a **JSON API** (API option) that validates with the same code as the app.
 
 ---
 
@@ -247,57 +229,23 @@ Run the workflow by hand (**Actions → Release → Run workflow**) to build eve
 ## 🧩 Customizing for Your App
 
 1. **Rename Workspace & Metadata**: Update `name`, `version`, `authors`, and `repository` in [`Cargo.toml`](Cargo.toml) and subcrate manifests.
-2. **Define Domain Data**: Replace `Item` and `ItemCollection` in [`crates/shared/src/models.rs`](crates/shared/src/models.rs) with your application's domain models.
-3. **Build Views & Components**: Add or update UI views in [`crates/app/src/components/`](crates/app/src/components/):
-   - [`components/navbar.rs`](crates/app/src/components/navbar.rs): Collapsible header bar, navigation tabs, `Tools` overflow menu, and inline status toast.
-   - [`components/item_list.rs`](crates/app/src/components/item_list.rs): Main content layout, input forms, and data cards.
-   - [`components/analytics.rs`](crates/app/src/components/analytics.rs): KPI metrics, priority breakdown chart, and interactive 2D pan/zoom parametric signal explorer.
-   - [`components/about.rs`](crates/app/src/components/about.rs): About page, `ThemePickerWidget`, `AccessibilityPreferences` controls, architecture details, and shortcuts.
-   - [`components/modals.rs`](crates/app/src/components/modals.rs): Dialogs, multi-format import/export dialogs, and storage panels.
-   - [`components/telemetry_viewer.rs`](crates/app/src/components/telemetry_viewer.rs): Telemetry KPIs and embedded `LogConsoleWidget`.
+2. **Define your data**: replace `Item` and `AppState` in [`crates/shared/src/models.rs`](crates/shared/src/models.rs). Raise `StoreState::SCHEMA` and write `migrate` when saved data needs converting.
+3. **Build the UI**: replace the list in [`crates/app/src/lib.rs`](crates/app/src/lib.rs).
 4. **Update PWA & SEO Tags**: Customize `title`, meta description, OpenGraph tags, and icons in [`crates/egui-app/index.html`](crates/egui-app/index.html) and [`crates/shared/src/site.rs`](crates/shared/src/site.rs) and [`public/manifest.json`](public/manifest.json). Set your domain as `base_url` and in the app page before a production deploy: it checks that address answers.
 5. **Add API endpoints** (projects with `crates/api`): put the request and response types in [`crates/shared/src/api.rs`](crates/shared/src/api.rs), so the client and the server share them; add the handler and its route in [`crates/api/src/lib.rs`](crates/api/src/lib.rs), returning `ApiError` for failures so every error is an RFC 9457 problem; then add its cases to [`crates/api/tests/api_tests.rs`](crates/api/tests/api_tests.rs). Storage (KV, D1, R2) is a binding in `wrangler.toml`, read from `env` in `crates/api/src/worker.rs` and passed to the router as state, so the routes stay testable without Cloudflare.
 
 ---
 
-## ⚖️ Spodeian Template Family & Starter Comparison
+## ⚖️ Which template
 
-### Choosing a Spodeian Template
-
-| Template | Best For | Architecture | Compute, GPU & Native Target |
-|---|---|---|---|
-| **`efficient-egui-template`** *(this repo)* | Custom 2D/3D viewports, CAD/science/audio GUIs, single-binary apps | 4 crates (`shared`, `app`, `desktop`, `egui-app`) + `spodeian-ui` | `wgpu` (default) / `glow`, native `winit` + `mimalloc`, WGSL shader ready |
-| **`efficient-leptos-template`** | Hybrid websites + native desktop/mobile apps sharing one DOM UI | 5 crates (`shared`, `app`, `web`, `ssg`, `desktop`) | Static SSR + WASM `hydrate` + Tauri v2 `csr` + native Rayon IPC commands + WGSL shader ready |
-| **`efficient-leptos-template`**, edge mode (`include_desktop=false`) | Pure zero-backend edge websites, SEO content, PWAs | 4 crates (`shared`, `app`, `web`, `ssg`) — zero desktop deps | Static SSR + WASM `hydrate` only, JSON-LD, `sitemap.xml`, Rayon SSR / SIMD128 WASM |
-
-### vs. Generic `eframe` Starters
-
-| Capability | `efficient-egui-template` | `emilk/eframe_template` | Bare `eframe` App |
-|---|---|---|---|
-| **Crate Architecture** | Modular 4-crate workspace (`shared`, `app`, `desktop`, `egui-app`) + `spodeian-core` v3.0 primitives | Single crate (`src/lib.rs`, `src/app.rs`, `src/main.rs`) | Single binary crate |
-| **Rendering (`wgpu`)** | `wgpu` (default) + `glow` fallback (`active_renderer_label()`), bundled WGSL shader | Basic `eframe` loop | Manual implementation |
-| **Command Palette & Undo/Redo** | Built-in `CommandPaletteWidget`, shortcut conflict detector (`detect_shortcut_conflicts`), & `UndoStack` (`spodeian-ui`) | Manual implementation | Manual implementation |
-| **Persistence & Migration** | Versioned `AppState` envelopes (`schema_version`), JSON/Compressed BSON/CSV (`spodeian-export`), multi-tier fallback (`spodeian-persist`) | Basic `eframe::get_value` / `set_value` | Manual implementation |
-| **PWA & Cloudflare Pages** | Included `manifest.json`, cache-versioned `sw.js` (`spodeian-web-utils`), `_headers` | Minimal service worker | None |
-| **Accessibility & Recovery** | Dark / Light / High-Contrast themes (`spodeian-tokens`), dyslexia-friendly mode, screen readers on the web (`egui-web-accesskit`), recoverable error/panic boundary | Default egui style | Default egui style |
-| **Testing & Scaffolding** | 34 host unit/integration/`proptest` suites + Criterion benches + runnable examples + `cargo-generate.toml` + `wasm32` browser tests | Minimal starter tests | None |
-
----
-
-## 🔄 Upgrading from 0.1.x
-
-When rebasing an existing project onto `0.2.0` (see [`CHANGELOG.md`](./CHANGELOG.md)):
-
-1. **Workspace `spodeian-core` Dependencies:** Shared UI, persistence, export, telemetry, tokens, and web helpers now resolve through `spodeian-core` (`spodeian-ui`, `spodeian-persist`, `spodeian-export`, `spodeian-telemetry`, `spodeian-tokens`, `spodeian-web-utils`).
-2. **Versioned State & Migration (`shared::AppState`):** `AppState` now tracks `schema_version` (`CURRENT_SCHEMA_VERSION`) and automatically upgrades legacy 0.1.x snapshots when loaded from storage, JSON, or compressed BSON.
-3. **Command Palette & Shortcuts (`app`):** Action navigation, theme cycling, accessibility toggles, and data exports are registered via `default_template_commands()` and `CommandPaletteWidget`, backed by `UndoStack` and `detect_shortcut_conflicts()`.
-4. **Recoverable Panic/Error Overlay:** `TemplateApp` surfaces storage quota/fallback warnings and recoverable runtime errors in-UI instead of crashing silently.
+Use this one for canvas-drawn apps (2D/3D viewports, science, audio or CAD tools). For websites and
+DOM-based apps use [`efficient-leptos-template`](https://github.com/Spodeian/efficient-leptos-template).
 
 ---
 
 ## 🧪 Testing & Quality Assurance
 
-[TESTING.md](TESTING.md) lists every test layer (unit and property, app, API, browser, end-to-end, benchmarks), what each one proves and how to run it. CI runs all of them on every push and pull request (benchmarks are compiled there, not timed).
+[TESTING.md](TESTING.md) lists every test layer (unit and property, app, API, browser, end-to-end), what each one proves and how to run it. `bash tools/template-check.sh` generates a project for each option set and runs them on it.
 
 ---
 

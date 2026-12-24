@@ -32,21 +32,13 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "ansi", "tracing-log"] }
-tracing-web = "0.1"
 
 shared = { path = "crates/shared" }
 app = { path = "crates/app" }
 thiserror = "2.0"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["Document", "Window", "HtmlCanvasElement", "Element", "Blob", "BlobPropertyBag", "Url", "HtmlAnchorElement", "HtmlDocument", "Location"] }
-js-sys = "0.3"
-console_error_panic_hook = "0.1.7"
-bson = "2"
-# Keep in step with spodeian-core so builds carry one copy (Dependabot ignores it).
-base64 = "0.22"
-ron = "0.12"
-criterion = "0.5"
+web-sys = { version = "0.3", features = ["Document", "Window", "HtmlCanvasElement", "Element"] }
 proptest = "1"
 
 # API Worker (crates/api). No default features: Tokio and hyper do not run on Workers.
@@ -60,10 +52,7 @@ wasm-bindgen-test = "0.3"
 winit = { version = "0.30", default-features = false }
 android-activity = { version = "0.6", default-features = false, features = ["native-activity"] }
 # {% endif %}
-spodeian-tokens = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1" }
 spodeian-telemetry = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1" }
-spodeian-export = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1" }
-spodeian-web-utils = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1" }
 spodeian-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1" }
 spodeian-persist = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1" }
 spodeian-site = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1" }

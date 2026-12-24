@@ -7,11 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- **Breaking for generated projects:** the demo application is gone (dashboard and analytics pages, import/export and share links, command palette, undo, zen mode, telemetry and storage windows, WGSL shader, benchmarks). The app is now a small saved list on the site kit's shell. `POST /api/items/summary` takes `{id, title, done}` items and answers `{total, done}`. Saved data from earlier builds is not carried over.
+
+### Added
+- `tools/template-check.sh` generates, checks, builds and browses a project for each option set; its `--files` mode runs with `tools/local-ci.sh`.
+
 ### Changed
 - Generated projects get the shared workspace lints of `spodeian-core`, and the web package is named `egui-app`, like its folder.
 - **Breaking for generated projects:** the kit's `xtask` is now the `include_xtask` option, off by default. Without it a project builds with Trunk, `scripts/build.sh` and Wrangler, and the app is served at `/` with no static pages around it.
 
-- The browser keeps the app's state through core's `StoreHandle` (database `egui-template.state`, a versioned snapshot). State saved by earlier builds is moved over on first load. Saved data that cannot be read is now left alone, and saving is refused, instead of being overwritten.
+- The app keeps its state through core's `StoreHandle` (`<project-name>.state`, a versioned snapshot). Saved data that cannot be read is left alone, and saving is refused, instead of being overwritten.
 - The static pages are built by `spodeian-site`'s Rust renderer, so the template no longer
   depends on `leptos`. The "Open the app" link is now styled as a button.
 

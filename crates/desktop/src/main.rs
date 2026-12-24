@@ -5,7 +5,7 @@
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
-use app::TemplateApp;
+use app::{TemplateApp, store_options};
 use eframe::NativeOptions;
 use eframe::egui;
 use spodeian_telemetry::init_default;
@@ -27,6 +27,6 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "{{project-name}}",
         options,
-        Box::new(|cc| Ok(Box::new(TemplateApp::new(cc)))),
+        Box::new(|cc| Ok(Box::new(TemplateApp::new(cc, store_options())))),
     )
 }

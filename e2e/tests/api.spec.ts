@@ -17,17 +17,17 @@ test("health answers with the build version", async ({ request }) => {
   expect(body.mode).toBe("live");
 });
 
-test("summary computes figures for a posted collection", async ({ request }) => {
+test("summary counts a posted list", async ({ request }) => {
   const response = await request.post("/api/items/summary", {
     data: {
       items: [
-        { id: "a", title: "One", description: "", priority: "High", completed: false },
-        { id: "b", title: "Two", description: "", priority: "Low", completed: true },
+        { id: 1, title: "One", done: false },
+        { id: 2, title: "Two", done: true },
       ],
     },
   });
   expect(response.status()).toBe(200);
-  expect(await response.json()).toMatchObject({ total: 2, completed: 1, pending: 1 });
+  expect(await response.json()).toEqual({ total: 2, done: 1 });
 });
 
 test("invalid input gets an RFC 9457 problem", async ({ request }) => {

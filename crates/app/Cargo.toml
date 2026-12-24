@@ -13,31 +13,15 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 [dependencies]
 eframe = { workspace = true }
 egui = { workspace = true, features = ["default_fonts"] }
-serde = { workspace = true, features = ["derive"] }
-serde_json = { workspace = true }
 tracing = { workspace = true }
-tracing-subscriber = { workspace = true }
 shared = { workspace = true }
-bson = { workspace = true }
-base64 = { workspace = true }
-thiserror = { workspace = true }
-ron = { workspace = true }
 spodeian-persist = { workspace = true }
 spodeian-telemetry = { workspace = true, features = ["web"] }
-spodeian-tokens = { workspace = true }
-spodeian-ui = { workspace = true, features = ["site", "persist", "telemetry"] }
+spodeian-ui = { workspace = true, features = ["site"] }
 spodeian-site = { workspace = true }
-spodeian-web-utils = { workspace = true, features = ["web"] }
-
-[dev-dependencies]
-proptest = { workspace = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 spodeian-site = { workspace = true, features = ["web"] }
-wasm-bindgen = { workspace = true }
-wasm-bindgen-futures = { workspace = true }
-web-sys = { workspace = true, features = ["HtmlDocument", "Window", "Document", "Blob", "BlobPropertyBag", "Url", "HtmlAnchorElement", "Location", "Storage", "IdbFactory", "IdbOpenDbRequest"] }
-js-sys = { workspace = true }
 
 [target.'cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))'.dependencies]
 eframe = { workspace = true, features = ["x11", "wayland"] }
