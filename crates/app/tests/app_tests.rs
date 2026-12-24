@@ -475,7 +475,10 @@ fn old_saved_state_migrates_into_the_store() {
     let app = app_with_store(&dir);
 
     assert_eq!(app.state.collection.items[0].title, "Kept from before");
-    assert!(!old.exists(), "the old copy is retired once migrated");
+    assert!(
+        old.exists(),
+        "the old copy stays, so a rollback still finds it"
+    );
     let reopened = app_with_store(&dir);
     assert_eq!(reopened.state.collection, app.state.collection);
     std::fs::remove_dir_all(dir).unwrap();
