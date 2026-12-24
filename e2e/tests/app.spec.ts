@@ -49,8 +49,11 @@ test("an item added through the accessibility tree is still there after a reload
   const saved = () =>
     page.evaluate(
       () =>
-        new Promise<string>((resolve, reject) => {
-          const open = indexedDB.open("egui-template.state");
+        new Promise<string>(async (resolve, reject) => {
+          // Named after the project.
+          const name = (await indexedDB.databases()).find((db) => db.name?.endsWith(".state"))?.name;
+          if (!name) return resolve("");
+          const open = indexedDB.open(name);
           open.onerror = () => reject(open.error);
           open.onsuccess = () => {
             const get = open.result.transaction("state").objectStore("state").get("primary");
@@ -84,7 +87,12 @@ test("a display choice is stored where the static pages read it", async ({ page 
   await press(page, "button", /Display/);
   await page.getByRole("radio", { name: "Light", exact: true }).dispatchEvent("click");
   await expect
-    .poll(() => page.evaluate(() => localStorage.getItem("egui-template.prefs")))
+    .poll(() =>
+      page.evaluate(() => {
+        const key = Object.keys(localStorage).find((name) => name.endsWith(".prefs"));
+        return key ? localStorage.getItem(key) : null;
+      }),
+    )
     .toContain("light");
 });
 

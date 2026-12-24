@@ -36,8 +36,14 @@ fn a_saved_list_is_there_on_the_next_start() {
 #[test]
 fn unreadable_data_is_reported_and_not_written_over() {
     let dir = data_dir("broken");
-    std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("egui-template.state.json");
+    open(&dir).save_state();
+    // The one file there is the state; its name follows the project's.
+    let file = std::fs::read_dir(&dir)
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
     std::fs::write(&file, "{broken").unwrap();
 
     let mut app = open(&dir);

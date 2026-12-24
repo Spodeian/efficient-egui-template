@@ -51,6 +51,8 @@ check() { # the six fields above
     echo "template-check: unrendered template syntax" >&2
     return 1
   fi
+  # Desktop builds keep their saved data under this id, so it must be the project's own.
+  grep -qF "id: \"$name\"," crates/shared/src/site.rs
   if $files_only; then
     cd "$root"
     return

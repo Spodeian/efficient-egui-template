@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Generated projects get the shared workspace lints of `spodeian-core`, and the web package is named `egui-app`, like its folder.
 - **Breaking for generated projects:** the kit's `xtask` is now the `include_xtask` option, off by default. Without it a project builds with Trunk, `scripts/build.sh` and Wrangler, and the app is served at `/` with no static pages around it.
 
-- The app keeps its state through core's `StoreHandle` (`egui-template.state`, a versioned snapshot). Saved data that cannot be read is left alone, and saving is refused, instead of being overwritten.
+- The app keeps its state through core's `StoreHandle` (`<project-name>.state`, a versioned snapshot). Saved data that cannot be read is left alone, and saving is refused, instead of being overwritten.
 - The static pages are built by `spodeian-site`'s Rust renderer, so the template no longer
   depends on `leptos`. The "Open the app" link is now styled as a button.
 
