@@ -16,7 +16,7 @@ Featuring a complete example application with a **collapsible top bar** and **Ze
 ## 🚀 Using this Template
 
 Create a project with `cargo generate`, not GitHub's **"Use this template"** button. The button copies
-the files as they are, with placeholders such as `{{project-name}}` unfilled and no options applied.
+the files as they are, with their placeholders unfilled and no options applied.
 
 Scaffold a new application directly with optional desktop, PWA, Cloudflare Pages, and Android/iOS module prompts (`cargo-generate.toml`):
 
