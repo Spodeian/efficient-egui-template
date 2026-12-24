@@ -29,7 +29,7 @@ impl KeyValueStorage for EframeStorageAdapter<'_> {
     fn set_string(&mut self, _key: &str, _value: String) {}
 }
 
-fn finalize_loaded_state(mut state: shared::AppState) -> shared::AppState {
+const fn finalize_loaded_state(mut state: shared::AppState) -> shared::AppState {
     if state.schema_version == 0 {
         state.schema_version = shared::CURRENT_SCHEMA_VERSION;
     }

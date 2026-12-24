@@ -38,12 +38,12 @@ no_big_files() {
 }
 step "no tracked file over 2 MB" no_big_files
 step "clippy" cargo clippy --workspace --exclude desktop --all-targets --all-features -- -D warnings
-step "clippy wasm32" cargo clippy -p app -p shared -p web --target wasm32-unknown-unknown -- -D warnings
+step "clippy wasm32" cargo clippy -p app -p shared -p egui-app --target wasm32-unknown-unknown -- -D warnings
 if [ -f crates/api/Cargo.toml ]; then step "clippy api wasm32" cargo clippy -p api --target wasm32-unknown-unknown -- -D warnings; fi
 slow step "docs" cargo doc --no-deps --workspace --exclude desktop
 # desktop needs the system toolchain, so it is left to GitHub Actions.
 test_pkgs=()
-for p in api app shared web xtask; do
+for p in api app shared egui-app xtask; do
   if in_scope "$p" && { [ "$p" != api ] || [ -f crates/api/Cargo.toml ]; } && { [ "$p" != xtask ] || [ -d crates/xtask ]; }; then test_pkgs+=(-p "$p"); fi
 done
 if [ ${#test_pkgs[@]} -gt 0 ]; then
@@ -56,7 +56,7 @@ else
 fi
 if [ -n "${CHROMEDRIVER:-}" ]; then
   slow step "wasm browser tests" env CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner \
-    WASM_BINDGEN_TEST_TIMEOUT=60 cargo test -p web --test wasm_tests --target wasm32-unknown-unknown
+    WASM_BINDGEN_TEST_TIMEOUT=60 cargo test -p egui-app --test wasm_tests --target wasm32-unknown-unknown
 else
   slow gap "wasm browser tests" "set CHROMEDRIVER to match your Chrome"
 fi

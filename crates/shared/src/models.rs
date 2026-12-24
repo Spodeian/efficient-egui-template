@@ -9,7 +9,8 @@ pub use spodeian_tokens::{AccessibilityPreferences, ColorblindMode, ThemeMode};
 pub const CURRENT_SCHEMA_VERSION: u32 = 1;
 
 /// Returns [`CURRENT_SCHEMA_VERSION`] for serde default initialization.
-pub fn default_schema_version() -> u32 {
+#[must_use]
+pub const fn default_schema_version() -> u32 {
     CURRENT_SCHEMA_VERSION
 }
 
@@ -29,7 +30,8 @@ pub enum Priority {
 
 impl Priority {
     /// Human-readable label for badges and exports.
-    pub fn label(self) -> &'static str {
+    #[must_use]
+    pub const fn label(self) -> &'static str {
         match self {
             Self::Low => "Low",
             Self::Medium => "Medium",
@@ -39,7 +41,8 @@ impl Priority {
     }
 
     /// CSS-friendly priority badge class identifier.
-    pub fn badge_class(self) -> &'static str {
+    #[must_use]
+    pub const fn badge_class(self) -> &'static str {
         match self {
             Self::Low => "priority-low",
             Self::Medium => "priority-medium",
@@ -96,11 +99,13 @@ pub struct ItemCollection {
 
 impl ItemCollection {
     /// Creates an empty collection.
-    pub fn new() -> Self {
+    #[must_use]
+    pub const fn new() -> Self {
         Self { items: Vec::new() }
     }
 
     /// Creates a collection pre-populated with four representative template items.
+    #[must_use]
     pub fn with_sample_data() -> Self {
         Self {
             items: vec![
@@ -173,21 +178,25 @@ impl ItemCollection {
     }
 
     /// Total number of items in the collection.
-    pub fn total_count(&self) -> usize {
+    #[must_use]
+    pub const fn total_count(&self) -> usize {
         self.items.len()
     }
 
     /// Number of completed items.
+    #[must_use]
     pub fn completed_count(&self) -> usize {
         self.items.iter().filter(|i| i.completed).count()
     }
 
     /// Number of pending (uncompleted) items.
+    #[must_use]
     pub fn pending_count(&self) -> usize {
         self.items.iter().filter(|i| !i.completed).count()
     }
 
     /// Completion fraction in `[0.0, 1.0]`.
+    #[must_use]
     pub fn completion_ratio(&self) -> f32 {
         if self.items.is_empty() {
             0.0
@@ -197,6 +206,7 @@ impl ItemCollection {
     }
 
     /// Number of pending items with [`Priority::High`] or [`Priority::Critical`].
+    #[must_use]
     pub fn high_priority_count(&self) -> usize {
         self.items
             .iter()
@@ -205,6 +215,7 @@ impl ItemCollection {
     }
 
     /// Returns counts per priority level ordered `(Critical, High, Medium, Low)`.
+    #[must_use]
     pub fn priority_counts(&self) -> [usize; 4] {
         let mut counts = [0usize; 4];
         for item in &self.items {
@@ -236,7 +247,8 @@ impl AppPage {
     pub const ALL: [AppPage; 3] = [AppPage::Dashboard, AppPage::Analytics, AppPage::About];
 
     /// Display label for tabs and navigation links.
-    pub fn label(self) -> &'static str {
+    #[must_use]
+    pub const fn label(self) -> &'static str {
         match self {
             Self::Dashboard => "Dashboard",
             Self::Analytics => "Analytics",
@@ -245,7 +257,8 @@ impl AppPage {
     }
 
     /// Concise description of the page's purpose.
-    pub fn description(self) -> &'static str {
+    #[must_use]
+    pub const fn description(self) -> &'static str {
         match self {
             Self::Dashboard => {
                 "Manage items with search, priority filters, undo/redo, and multi-tier persistence."
@@ -322,6 +335,7 @@ pub struct ComputeRuntimeSummary {
 
 impl ComputeRuntimeSummary {
     /// Captures the compute runtime summary for the active compilation target.
+    #[must_use]
     pub fn current() -> Self {
         let simd128_enabled = cfg!(all(target_arch = "wasm32", target_feature = "simd128"));
         let parallel_threads = {
@@ -354,6 +368,7 @@ impl ComputeRuntimeSummary {
 
 impl ParametricPreviewConfig {
     /// Generates `count` evenly spaced `(t, y)` samples across `t in [0.0, 1.0]`.
+    #[must_use]
     pub fn sample_points(&self, count: usize) -> Vec<(f32, f32)> {
         if count == 0 {
             return Vec::new();
@@ -387,6 +402,7 @@ impl ParametricPreviewConfig {
     }
 
     /// Evaluates a harmonic sweep across `multipliers`.
+    #[must_use]
     pub fn batch_harmonic_sweep(&self, multipliers: &[f32], count: usize) -> Vec<Vec<(f32, f32)>> {
         multipliers
             .iter()
@@ -407,6 +423,7 @@ impl ParametricPreviewConfig {
     }
 
     /// Returns scalar `y` values matching [`PARAMETRIC_HARMONIC_WGSL_SHADER`]'s output buffer layout.
+    #[must_use]
     pub fn evaluate_harmonic_wgsl_cpu_reference(&self, count: usize) -> Vec<f32> {
         self.sample_points(count)
             .into_iter()
@@ -481,6 +498,7 @@ impl Default for AppState {
 impl AppState {
     /// Creates a new [`AppState`] with sample items and default configuration.
     /// [`AppState::default`] stays empty so a payload missing its items never gains sample ones.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             collection: ItemCollection::with_sample_data(),

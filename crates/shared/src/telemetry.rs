@@ -3,6 +3,7 @@
 pub use spodeian_telemetry::{TelemetryChannelMetric, TelemetryDashboardData};
 
 /// Builds a default telemetry dashboard populated with current `spodeian-telemetry` snapshots.
+#[must_use]
 pub fn default_template_telemetry() -> TelemetryDashboardData {
     let mut data = TelemetryDashboardData {
         title: "Client Application Telemetry".to_string(),

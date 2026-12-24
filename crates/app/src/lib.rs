@@ -27,6 +27,7 @@ use std::collections::HashMap;
 use tracing::{error, info, warn};
 
 /// Returns a human-readable description of the compiled `eframe` GPU graphics backend.
+#[must_use]
 pub const fn active_renderer_label() -> &'static str {
     if cfg!(feature = "wgpu") {
         "wgpu (WebGPU / Vulkan / Metal / DX12)"
@@ -56,7 +57,8 @@ impl ExportFormat {
     pub const ALL: [Self; 5] = [Self::Json, Self::Csv, Self::Bson, Self::Svg, Self::Html];
 
     /// Full human-facing format description.
-    pub fn label(self) -> &'static str {
+    #[must_use]
+    pub const fn label(self) -> &'static str {
         match self {
             Self::Json => "JSON File",
             Self::Csv => "CSV File",
@@ -67,7 +69,8 @@ impl ExportFormat {
     }
 
     /// Compact selector tab label.
-    pub fn short_label(self) -> &'static str {
+    #[must_use]
+    pub const fn short_label(self) -> &'static str {
         match self {
             Self::Json => "JSON",
             Self::Csv => "CSV",
@@ -79,6 +82,7 @@ impl ExportFormat {
 }
 
 /// Returns the default command catalog wired into [`TemplateApp::command_palette`].
+#[must_use]
 pub fn default_template_commands() -> Vec<CommandEntry> {
     vec![
         CommandEntry::new("nav.dashboard", "Go to Dashboard", "Ctrl+1", "Navigation"),
@@ -197,6 +201,7 @@ fn normalize_shortcut_hint(hint: &str) -> String {
 
 /// Detects duplicate non-empty keyboard shortcut bindings across `commands`, returning
 /// `(normalized_shortcut, first_command_id, conflicting_command_id)` tuples.
+#[must_use]
 pub fn detect_shortcut_conflicts(commands: &[CommandEntry]) -> Vec<(String, String, String)> {
     let mut seen: HashMap<String, String> = HashMap::new();
     let mut conflicts = Vec::new();

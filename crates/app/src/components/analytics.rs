@@ -5,7 +5,7 @@ use eframe::egui;
 use shared::{ColorblindMode, Priority};
 use spodeian_ui::PerformanceMetricCard;
 
-fn priority_bar_colors(mode: ColorblindMode) -> [egui::Color32; 4] {
+const fn priority_bar_colors(mode: ColorblindMode) -> [egui::Color32; 4] {
     match mode {
         ColorblindMode::None => [
             egui::Color32::from_rgb(239, 68, 68),

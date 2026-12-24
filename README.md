@@ -79,7 +79,7 @@ graph TD
 - **[`crates/app`](crates/app)**: Modular UI view controller and layout layer powered by `egui` & `eframe`. Contains responsive design helpers (`ScreenConstraints`), the light/dark theme engine, view components (`navbar`, `item_list`, `about`, `modals`), and persistent multi-tiered state management.
 - **[`crates/desktop`](crates/desktop)**: Native runner configured with `tracing` logging and native window viewport settings.
 - **[`crates/api`](crates/api)** (optional): a JSON API (`axum` on Cloudflare Workers via `workers-rs`). The Worker serves `dist/public` as static files and runs Rust only for `/api/*`, so the app stays a static, offline-capable bundle while the API shares its origin with no CORS. Request and response types live in `shared::api`, so client and server cannot drift. Endpoints: `GET /api/health` and `POST /api/items/summary`; errors are RFC 9457 `application/problem+json`.
-- **[`crates/egui-app`](crates/egui-app)** (package `web`): the browser entrypoint of the app, served at `/app/`.
+- **[`crates/egui-app`](crates/egui-app)**: the browser entrypoint of the app, served at `/app/`.
 - **[`crates/shared/src/site.rs`](crates/shared/src/site.rs)**: the site manifest (brand, pages, address).
 - **[`crates/xtask`](crates/xtask)**: the static pages around the app, and `cargo xtask build | deploy | serve`.
 
@@ -150,7 +150,7 @@ cargo run -p desktop
 
 ### 3. Run Test Suite
 ```bash
-# Run all workspace tests (shared, app, web, desktop)
+# Run all workspace tests (shared, app, egui-app, desktop)
 cargo test --workspace
 
 # Or with cargo-nextest (faster, parallel execution)
@@ -159,7 +159,7 @@ cargo nextest run --workspace
 
 ### 4. Run WebAssembly Browser Tests
 ```bash
-cargo test -p web --test wasm_tests --target wasm32-unknown-unknown
+cargo test -p egui-app --test wasm_tests --target wasm32-unknown-unknown
 ```
 
 ### 5. Run End-to-End Tests (Playwright)
@@ -266,7 +266,7 @@ Run the workflow by hand (**Actions → Release → Run workflow**) to build eve
 
 | Template | Best For | Architecture | Compute, GPU & Native Target |
 |---|---|---|---|
-| **`efficient-egui-template`** *(this repo)* | Custom 2D/3D viewports, CAD/science/audio GUIs, single-binary apps | 4 crates (`shared`, `app`, `desktop`, `web`) + `spodeian-ui` | `wgpu` (default) / `glow`, native `winit` + `mimalloc`, WGSL shader ready |
+| **`efficient-egui-template`** *(this repo)* | Custom 2D/3D viewports, CAD/science/audio GUIs, single-binary apps | 4 crates (`shared`, `app`, `desktop`, `egui-app`) + `spodeian-ui` | `wgpu` (default) / `glow`, native `winit` + `mimalloc`, WGSL shader ready |
 | **`efficient-leptos-template`** | Hybrid websites + native desktop/mobile apps sharing one DOM UI | 5 crates (`shared`, `app`, `web`, `ssg`, `desktop`) | Static SSR + WASM `hydrate` + Tauri v2 `csr` + native Rayon IPC commands + WGSL shader ready |
 | **`efficient-leptos-template`**, edge mode (`include_desktop=false`) | Pure zero-backend edge websites, SEO content, PWAs | 4 crates (`shared`, `app`, `web`, `ssg`) — zero desktop deps | Static SSR + WASM `hydrate` only, JSON-LD, `sitemap.xml`, Rayon SSR / SIMD128 WASM |
 
@@ -274,7 +274,7 @@ Run the workflow by hand (**Actions → Release → Run workflow**) to build eve
 
 | Capability | `efficient-egui-template` | `emilk/eframe_template` | Bare `eframe` App |
 |---|---|---|---|
-| **Crate Architecture** | Modular 4-crate workspace (`shared`, `app`, `desktop`, `web`) + `spodeian-core` v3.0 primitives | Single crate (`src/lib.rs`, `src/app.rs`, `src/main.rs`) | Single binary crate |
+| **Crate Architecture** | Modular 4-crate workspace (`shared`, `app`, `desktop`, `egui-app`) + `spodeian-core` v3.0 primitives | Single crate (`src/lib.rs`, `src/app.rs`, `src/main.rs`) | Single binary crate |
 | **Rendering (`wgpu`)** | `wgpu` (default) + `glow` fallback (`active_renderer_label()`), bundled WGSL shader | Basic `eframe` loop | Manual implementation |
 | **Command Palette & Undo/Redo** | Built-in `CommandPaletteWidget`, shortcut conflict detector (`detect_shortcut_conflicts`), & `UndoStack` (`spodeian-ui`) | Manual implementation | Manual implementation |
 | **Persistence & Migration** | Versioned `AppState` envelopes (`schema_version`), JSON/Compressed BSON/CSV (`spodeian-export`), multi-tier fallback (`spodeian-persist`) | Basic `eframe::get_value` / `set_value` | Manual implementation |

@@ -194,7 +194,7 @@ jobs:
       - name: Clippy Linter (Native)
         run: cargo clippy --workspace --exclude desktop --all-targets --all-features -- -D warnings
       - name: Clippy Linter (WASM)
-        run: cargo clippy -p app -p shared -p web --target wasm32-unknown-unknown -- -D warnings
+        run: cargo clippy -p app -p shared -p egui-app --target wasm32-unknown-unknown -- -D warnings
       - name: Clippy Linter (API Worker, wasm32)
         if: hashFiles('crates/api/Cargo.toml') != ''
         run: cargo clippy -p api --target wasm32-unknown-unknown -- -D warnings
@@ -285,7 +285,7 @@ jobs:
           else
             export GECKODRIVER="$GECKOWEBDRIVER/geckodriver"
           fi
-          WASM_BINDGEN_TEST_TIMEOUT=60 cargo test -p web --test wasm_tests --target wasm32-unknown-unknown
+          WASM_BINDGEN_TEST_TIMEOUT=60 cargo test -p egui-app --test wasm_tests --target wasm32-unknown-unknown
 
   # End-to-end: a real browser against the release build (and API, when present), served by
   # wrangler dev exactly as production serves it. See TESTING.md.
