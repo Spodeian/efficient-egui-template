@@ -4,12 +4,15 @@
 //! to `spodeian_persist`, while retaining backwards-compatible RON fallback for legacy
 //! desktop and `eframe::Storage` entries.
 
+pub use spodeian_persist::app_store::SaveOutcome;
 pub use spodeian_persist::{
-    KeyValueStorage, MEMORY_WORKING_SET_LIMIT, StorageBackend, StorageDiagnostics, StorageError,
-    query_storage_diagnostics, request_persistent_storage, trigger_binary_download,
-    trigger_pwa_install, trigger_text_download,
+    KeyValueStorage, MEMORY_WORKING_SET_LIMIT, OpenOptions, StorageBackend, StorageDiagnostics,
+    StorageError, StoreState, query_storage_diagnostics, request_persistent_storage,
+    trigger_binary_download, trigger_pwa_install, trigger_text_download,
 };
 
+use serde::{Deserialize, Serialize};
+use spodeian_persist::StoreHandle;
 use tracing::{info, warn};
 
 /// Dedicated storage key used across `eframe::Storage`, `localStorage`, and native CAS routing.
@@ -98,115 +101,91 @@ pub fn load_state_multi_tier(storage: Option<&dyn eframe::Storage>) -> Option<sh
     None
 }
 
-/// What a save did, reported back to the UI once the write has finished.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SaveOutcome {
-    /// The state is durable in this tier.
-    Saved(StorageBackend),
-    /// The write failed; the message says why.
-    Failed(String),
+/// [`shared::AppState`] as [`DurableStore`] writes it: the same JSON, inside a versioned envelope.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct SavedState(pub shared::AppState);
+
+impl StoreState for SavedState {
+    const SCHEMA: u32 = shared::CURRENT_SCHEMA_VERSION;
+
+    fn migrate(_from_schema: u32, raw: serde_json::Value) -> Result<Self, StorageError> {
+        serde_json::from_value(raw)
+            .map(|state| Self(finalize_loaded_state(state)))
+            .map_err(|e| StorageError::DeserializationFailed(e.to_string()))
+    }
 }
 
-/// Browser persistence: the whole state is one IndexedDB record, handled by
-/// `spodeian_persist::WebStateStore` (loaded once, saved in the background, bursts coalesced).
+/// Where the state lives, and where earlier versions left it: one IndexedDB record written
+/// by `WebStateStore`, and before that `localStorage`.
+#[must_use]
+pub fn store_options() -> OpenOptions {
+    OpenOptions::new(shared::SITE.id)
+        .with_legacy_database("spodeian-egui-template", DEDICATED_STORAGE_KEY)
+        .with_legacy_keys([DEDICATED_STORAGE_KEY, eframe::APP_KEY])
+}
+
+/// The app's [`StoreHandle`]: loaded once, saved in the background when the state changes.
+/// Used in the browser; native builds persist through `eframe::App::save`.
+#[derive(Debug)]
+pub struct DurableStore {
+    handle: StoreHandle<SavedState>,
+    /// What was last loaded or queued, so an unchanged state is not rewritten.
+    last_saved: Option<shared::AppState>,
+}
+
+impl DurableStore {
+    /// Opens the store. `on_change` runs when a load or save result is ready.
+    pub fn open(options: OpenOptions, on_change: impl Fn() + 'static) -> Self {
+        Self {
+            handle: StoreHandle::open(options, on_change),
+            last_saved: None,
+        }
+    }
+
+    /// The result of opening, once: `Ok(None)` means nothing was saved yet. After an
+    /// `Err`, saves fail so that data which could not be read is never overwritten.
+    pub fn take_loaded(&mut self) -> Option<Result<Option<shared::AppState>, StorageError>> {
+        let loaded = self.handle.take_loaded()?.map(|saved| saved.map(|s| s.0));
+        if let Ok(state) = &loaded {
+            #[cfg(target_arch = "wasm32")]
+            delete_write_only_mirror();
+            if state.is_some() {
+                self.last_saved.clone_from(state);
+            }
+        }
+        Some(loaded)
+    }
+
+    /// The result of the most recent finished save, once.
+    pub fn take_outcome(&mut self) -> Option<SaveOutcome> {
+        let outcome = self.handle.take_outcome()?;
+        if !outcome.is_saved() {
+            // Try again at the next save, even if nothing has changed by then.
+            self.last_saved = None;
+        }
+        Some(outcome)
+    }
+
+    /// Queues `state` to be written, unless it is what was last loaded or queued.
+    pub fn queue_save(&mut self, state: &shared::AppState) {
+        if self.last_saved.as_ref() == Some(state) {
+            return;
+        }
+        self.last_saved = Some(state.clone());
+        self.handle.queue_save(SavedState(state.clone()));
+    }
+}
+
+/// Versions that kept the state in `localStorage` also mirrored it into this database, which
+/// nothing read.
 #[cfg(target_arch = "wasm32")]
-mod web_store {
-    use super::{DEDICATED_STORAGE_KEY, SaveOutcome, StorageBackend, deserialize_app_state};
-    use spodeian_persist::{LegacyLocations, WebStateStore};
-    use std::cell::RefCell;
-
-    thread_local! {
-        static STORE: RefCell<Option<WebStateStore>> = const { RefCell::new(None) };
-    }
-
-    pub fn open(ctx: &egui::Context) {
-        let ctx = ctx.clone();
-        let legacy = LegacyLocations {
-            // Earlier versions kept the state in local storage, mirrored into a write-only
-            // IndexedDB database.
-            local_storage_keys: vec![DEDICATED_STORAGE_KEY.into(), eframe::APP_KEY.into()],
-            databases: vec!["app_template_offline_store".into()],
-        };
-        let store = WebStateStore::open(
-            "spodeian-egui-template",
-            DEDICATED_STORAGE_KEY,
-            legacy,
-            move || ctx.request_repaint(),
-        );
-        STORE.with(|s| *s.borrow_mut() = Some(store));
-    }
-
-    fn with_store<T>(f: impl FnOnce(&WebStateStore) -> Option<T>) -> Option<T> {
-        STORE.with(|s| s.borrow().as_ref().and_then(f))
-    }
-
-    pub fn take_loaded() -> Option<Option<shared::AppState>> {
-        with_store(WebStateStore::take_loaded).map(|saved| {
-            saved.and_then(|json| {
-                deserialize_app_state(&json)
-                    .map_err(|e| tracing::warn!("Ignoring unreadable saved state: {e}"))
-                    .ok()
-            })
-        })
-    }
-
-    pub fn take_outcome() -> Option<SaveOutcome> {
-        with_store(WebStateStore::take_outcome).map(|outcome| match outcome {
-            spodeian_persist::SaveOutcome::Saved => SaveOutcome::Saved(StorageBackend::IndexedDb),
-            spodeian_persist::SaveOutcome::Failed(message) => SaveOutcome::Failed(message),
-            other => SaveOutcome::Failed(format!("{other:?}")),
-        })
-    }
-
-    pub fn queue(json: String) {
-        with_store(|store| {
-            store.queue_save(json);
-            Some(())
-        });
-    }
-}
-
-/// Starts loading the durable state. In the browser this opens IndexedDB; the result
-/// arrives through [`take_loaded_state`]. Native builds load synchronously instead.
-pub fn open_durable_store(ctx: &egui::Context) {
-    #[cfg(target_arch = "wasm32")]
-    web_store::open(ctx);
-    #[cfg(not(target_arch = "wasm32"))]
-    let _ = ctx;
-}
-
-/// The state loaded from IndexedDB, once: `Some(None)` means nothing was saved there yet.
-/// Always `None` on native.
-pub fn take_loaded_state() -> Option<Option<shared::AppState>> {
-    #[cfg(target_arch = "wasm32")]
-    return web_store::take_loaded();
-    #[cfg(not(target_arch = "wasm32"))]
-    None
-}
-
-/// The result of the most recent finished save, once.
-pub fn take_save_outcome() -> Option<SaveOutcome> {
-    #[cfg(target_arch = "wasm32")]
-    return web_store::take_outcome();
-    #[cfg(not(target_arch = "wasm32"))]
-    None
-}
-
-/// Queues `state` to be written. In the browser the write is asynchronous and its result
-/// arrives through [`take_save_outcome`]; an unchanged state is not rewritten. Native builds
-/// persist through `eframe::App::save` (on exit and every 30 seconds), so this does nothing
-/// there and reports the state as kept.
-pub fn queue_state_save(state: &shared::AppState) -> Result<StorageBackend, StorageError> {
-    #[cfg(target_arch = "wasm32")]
+fn delete_write_only_mirror() {
+    if let Some(Ok(Some(factory))) = web_sys::window().map(|w| w.indexed_db())
+        && factory
+            .delete_database("app_template_offline_store")
+            .is_err()
     {
-        let json = serde_json::to_string(state)
-            .map_err(|e| StorageError::DeserializationFailed(e.to_string()))?;
-        web_store::queue(json);
-        Ok(StorageBackend::IndexedDb)
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        let _ = state;
-        Ok(StorageBackend::DiskFile)
+        warn!("Could not delete the old storage mirror");
     }
 }

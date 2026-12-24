@@ -283,6 +283,8 @@ pub struct TemplateApp {
     pub new_item_priority: Priority,
     /// Queried persistence backend & PWA diagnostics.
     pub storage_diag: StorageDiagnostics,
+    /// The browser's durable store; `None` on native, where eframe's storage file is used.
+    pub store: Option<DurableStore>,
     /// Controls visibility of the Storage & Data Management modal.
     pub show_storage_modal: bool,
     /// Controls visibility of the System Telemetry modal.
@@ -334,6 +336,7 @@ impl Default for TemplateApp {
             canvas_pan: egui::Vec2::ZERO,
             canvas_zoom: 1.0,
             last_recovered_error: None,
+            store: None,
             show_reset_dialog: false,
             show_help_dialog: false,
             show_import_dialog: false,
@@ -372,7 +375,15 @@ impl TemplateApp {
             warn!("No saved state found in storage, initializing fresh defaults.");
             AppState::new()
         });
-        open_durable_store(&cc.egui_ctx);
+        #[cfg(target_arch = "wasm32")]
+        let store = {
+            let ctx = cc.egui_ctx.clone();
+            Some(DurableStore::open(store_options(), move || {
+                ctx.request_repaint()
+            }))
+        };
+        #[cfg(not(target_arch = "wasm32"))]
+        let store = None;
         // Screen readers can't see inside a canvas: mirror egui's tree into the page, and
         // recover keyboard focus when a widget disappears.
         #[cfg(feature = "accesskit")]
@@ -394,6 +405,7 @@ impl TemplateApp {
 
         Self {
             state,
+            store,
             shell: SiteUiState {
                 prefs,
                 ..Default::default()
@@ -670,45 +682,60 @@ impl TemplateApp {
         self.storage_diag.fallback_tier_active =
             items_len > MEMORY_WORKING_SET_LIMIT || self.storage_diag.idb_active;
 
-        match queue_state_save(&self.state) {
-            // The browser reports the write's real result later, via `apply_storage_events`.
-            Ok(StorageBackend::DiskFile) => {
+        match &mut self.store {
+            // The write's result arrives later, via `apply_storage_events`.
+            Some(store) => store.queue_save(&self.state),
+            // Native: `eframe::App::save` writes the file (on exit and every 30 seconds).
+            None => {
                 self.storage_diag.backend = StorageBackend::DiskFile;
                 self.set_status_toast("✓ Saved");
-            }
-            Ok(_) => {}
-            Err(e) => {
-                error!("Could not serialize state: {e}");
-                self.set_status_toast("⚠ Not saved");
             }
         }
     }
 
-    /// Applies results from the asynchronous browser store: the state loaded at startup and
-    /// the outcome of each finished save. Does nothing on native.
-    fn apply_storage_events(&mut self) {
-        match take_loaded_state() {
-            Some(Some(loaded)) => {
+    /// Applies what the durable store has finished: the state loaded at startup and the
+    /// outcome of each save. Does nothing without a store (native).
+    pub fn apply_storage_events(&mut self) {
+        let Some(store) = &mut self.store else {
+            return;
+        };
+        let (loaded, outcome) = (store.take_loaded(), store.take_outcome());
+        // What a finished write means here: IndexedDB in the browser, a file elsewhere.
+        let durable = if cfg!(target_arch = "wasm32") {
+            StorageBackend::IndexedDb
+        } else {
+            StorageBackend::DiskFile
+        };
+        match loaded {
+            Some(Ok(Some(loaded))) => {
                 if self.is_viewing_shared_link {
                     self.saved_local_state_backup = Some(loaded);
                 } else {
                     self.state = loaded;
                 }
-                self.storage_diag.backend = StorageBackend::IndexedDb;
-                self.storage_diag.idb_active = true;
+                self.storage_diag.backend = durable;
+                self.storage_diag.idb_active = durable == StorageBackend::IndexedDb;
             }
-            // Nothing in IndexedDB yet: move whatever loaded at startup into it.
-            Some(None) => self.persist_state(),
+            // Nothing saved yet: move whatever loaded at startup into the store.
+            Some(Ok(None)) => self.persist_state(),
+            Some(Err(e)) => {
+                error!("Could not load saved data, so nothing will be written over it: {e}");
+                self.set_status_toast("⚠ Saved data could not be read");
+            }
             None => {}
         }
-        match take_save_outcome() {
-            Some(SaveOutcome::Saved(backend)) => {
-                self.storage_diag.backend = backend;
-                self.storage_diag.idb_active = backend == StorageBackend::IndexedDb;
+        match outcome {
+            Some(outcome) if outcome.is_saved() => {
+                self.storage_diag.backend = durable;
+                self.storage_diag.idb_active = durable == StorageBackend::IndexedDb;
                 self.storage_diag.quota_exceeded = false;
                 self.set_status_toast("✓ Saved");
             }
-            Some(SaveOutcome::Failed(message)) => {
+            Some(outcome) => {
+                let message = match outcome {
+                    SaveOutcome::Failed(e) => e.to_string(),
+                    other => format!("{other:?}"),
+                };
                 error!("{message}");
                 self.storage_diag.quota_exceeded = message.contains("QuotaExceeded");
                 self.set_status_toast("⚠ Not saved");
