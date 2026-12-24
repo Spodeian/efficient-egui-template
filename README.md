@@ -26,7 +26,8 @@ cargo generate --git https://github.com/Spodeian/efficient-egui-template --name 
 cd my-app
 ```
 
-Available `cargo-generate.toml` template flags (all default to `true`):
+Available `cargo-generate.toml` template flags (all default to `true` except `include_xtask`):
+- `include_xtask` (**off by default**): build with the kit's `cargo xtask` (see below)
 - `include_desktop`: Native desktop runner crate (`crates/desktop`)
 - `include_pwa`: web app manifest (`public/manifest.json`), the service worker `cargo xtask build` writes, and offline registration
 - `include_cloudflare_pages`: Cloudflare configuration (`wrangler.toml`, `deploy.sh`)
@@ -34,6 +35,23 @@ Available `cargo-generate.toml` template flags (all default to `true`):
 - `include_mobile`: Android/iOS support: the `android_main`/`ios_main` entry points in `crates/app`, the `android/` Gradle and `ios/` XcodeGen host projects, the `scripts/build-android.*` and `scripts/build-ios.*` scripts, the mobile toolchain targets and the `mobile.yml` CI check
 
 > **License notice:** Generated projects inherit the template's PolyForm Noncommercial 1.0.0 (`LICENSE`) terms unless a separate commercial license is granted.
+
+### Without `xtask` (the default)
+
+A project builds with Trunk and Wrangler, and the app is the whole site, served at `/`:
+
+```bash
+trunk serve                          # develop
+bash scripts/build.sh                # preview build into dist/
+bash scripts/build.sh production
+wrangler dev                         # serve the build
+```
+
+The `cargo xtask` commands, the `/app/` path and the static pages described below apply only with
+`include_xtask = true`. It adds: static home, about, help and privacy pages; a
+Content-Security-Policy that hashes inline scripts (without it, `'unsafe-inline'` is allowed); an
+offline cache of the whole app (without it, only what has been loaded is kept); artifact scans and
+the Worker size budget; and `deploy` with a smoke check and `rollback`.
 
 ---
 

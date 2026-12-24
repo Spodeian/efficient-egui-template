@@ -2,6 +2,7 @@
 resolver = "3"
 members = ["crates/*"]
 
+# {%- if include_xtask %}
 # What `cargo xtask` builds (spodeian-site, from spodeian-core): static pages around the egui
 # app at /app/.
 [workspace.metadata.spodeian]
@@ -12,6 +13,7 @@ worker = true
 pwa = true
 # {% endif %}
 wrangler-envs = { preview = "preview" }
+# {%- endif %}
 
 # Shared metadata for all workspace packages
 [workspace.package]

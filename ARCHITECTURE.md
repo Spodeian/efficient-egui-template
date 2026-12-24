@@ -31,6 +31,11 @@ graph TD
 
 ---
 
+Without `include_xtask` (the default for generated projects) there is no `xtask` crate: Trunk
+builds the app at `/`, and `scripts/build.sh` adds the Worker.
+
+---
+
 ## 2. Graphics Backends (`wgpu` vs. `glow`) & WGSL Compute
 
 - **Default (`wgpu`)**: Compiles `eframe/wgpu` targeting **Vulkan / Metal / DirectX 12** natively and **WebGPU** (with automatic fallback inside `eframe`) on modern browsers.

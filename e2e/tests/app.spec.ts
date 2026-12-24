@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -6,6 +7,10 @@ import { expect, test, type Page } from "@playwright/test";
 // by role and name has found an accessibility bug. The tree is transparent and lets the mouse
 // through to the canvas, so controls are activated the way assistive technology does it: a DOM
 // click event (`press`), not a mouse click at a position.
+
+// With the kit's xtask the app is at /app/ with static pages around it; without, it is the site.
+const hasPages = existsSync("../crates/xtask");
+const APP = hasPages ? "/app/" : "/";
 
 /** Activates a control like a screen reader does. */
 async function press(page: Page, role: "button" | "checkbox", name: string | RegExp) {
@@ -32,14 +37,14 @@ test.afterEach(() => {
 });
 
 test("the app starts and exposes its widgets to assistive technology", async ({ page }) => {
-  await page.goto("/app/");
+  await page.goto(APP);
   await ready(page);
   await expect(page.getByRole("progressbar")).toHaveAccessibleName(/Task completion progress/);
   await expect(page.getByRole("button", { name: /Dashboard/ })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("an item can be added through the accessibility tree", async ({ page }) => {
-  await page.goto("/app/");
+  await page.goto(APP);
   await ready(page);
   const title = `E2E item ${Date.now()}`;
 
@@ -51,7 +56,7 @@ test("an item can be added through the accessibility tree", async ({ page }) => 
 });
 
 test("navigation switches pages", async ({ page }) => {
-  await page.goto("/app/");
+  await page.goto(APP);
   await ready(page);
   await press(page, "button", /Analytics/);
   await expect(page.getByRole("button", { name: /Analytics/ }).first()).toHaveAttribute(
@@ -61,7 +66,7 @@ test("navigation switches pages", async ({ page }) => {
 });
 
 test("the accessibility tree has no detectable WCAG 2 A/AA violations", async ({ page }) => {
-  await page.goto("/app/");
+  await page.goto(APP);
   await ready(page);
   // The canvas pixels are not inspectable; axe checks the ARIA tree screen readers read.
   const results = await new AxeBuilder({ page })
@@ -73,7 +78,7 @@ test("the accessibility tree has no detectable WCAG 2 A/AA violations", async ({
 });
 
 test("a display choice is stored where the static pages read it", async ({ page }) => {
-  await page.goto("/app/");
+  await page.goto(APP);
   await ready(page);
   await press(page, "button", /Display/);
   await page.getByRole("radio", { name: "Light", exact: true }).dispatchEvent("click");
@@ -83,6 +88,7 @@ test("a display choice is stored where the static pages read it", async ({ page 
 });
 
 test("the static pages are real, accessible pages", async ({ page }) => {
+  test.skip(!hasPages, "no static pages");
   for (const path of ["/", "/about", "/help", "/privacy"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -92,6 +98,7 @@ test("the static pages are real, accessible pages", async ({ page }) => {
 });
 
 test("a share link to the old address opens the app", async ({ page }) => {
+  test.skip(!hasPages, "the app is at the old address");
   await page.goto("/#state=not-a-real-state");
   await expect(page).toHaveURL(/\/app\/#state=not-a-real-state$/);
   await ready(page);
@@ -99,7 +106,7 @@ test("a share link to the old address opens the app", async ({ page }) => {
 
 test("data saved by the old store is moved into the new one", async ({ page }) => {
   // A page of the same origin that does not run the app, to seed what an old version left.
-  await page.goto("/about");
+  await page.goto("/favicon.svg");
   await page.evaluate(async () => {
     const old = JSON.stringify({
       schema_version: 1,
@@ -121,23 +128,25 @@ test("data saved by the old store is moved into the new one", async ({ page }) =
     db.close();
   });
 
-  await page.goto("/app/");
+  await page.goto(APP);
   await ready(page);
   await expect(page.getByText("Kept from before").first()).toBeAttached();
-  await expect
-    .poll(() => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name)))
-    .not.toContain("spodeian-egui-template");
-  const saved = await page.evaluate(
-    () =>
-      new Promise<string>((resolve, reject) => {
-        const open = indexedDB.open("egui-template.state");
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const get = open.result.transaction("state").objectStore("state").get("primary");
-          get.onsuccess = () => resolve(new TextDecoder().decode(get.result));
-          get.onerror = () => reject(get.error);
-        };
-      }),
+  // The new store gets a copy; core keeps the old one until the app's data is reset.
+  const saved = () =>
+    page.evaluate(
+      () =>
+        new Promise<string>((resolve, reject) => {
+          const open = indexedDB.open("egui-template.state");
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const get = open.result.transaction("state").objectStore("state").get("primary");
+            get.onsuccess = () => resolve(new TextDecoder().decode(get.result));
+            get.onerror = () => reject(get.error);
+          };
+        }),
+    );
+  await expect.poll(saved).toContain("Kept from before");
+  expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).toContain(
+    "spodeian-egui-template",
   );
-  expect(saved).toContain("Kept from before");
 });
