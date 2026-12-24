@@ -60,7 +60,7 @@ pub fn render_about_page(
                         ui.end_row();
 
                         ui.label(egui::RichText::new("crates/egui-app").strong().monospace());
-                        ui.label("WebAssembly client entrypoint, bundled by Trunk and served at /app/.");
+                        ui.label("WebAssembly client entrypoint, bundled by Trunk.");
                         ui.end_row();
                     });
             });
