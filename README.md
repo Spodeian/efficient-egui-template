@@ -15,7 +15,8 @@ Featuring a complete example application with a **collapsible top bar** and **Ze
 
 ## 🚀 Using this Template
 
-### Option A: `cargo-generate` (Recommended)
+Create a project with `cargo generate`, not GitHub's **"Use this template"** button. The button copies
+the files as they are, with their placeholders unfilled and no options applied.
 
 Scaffold a new application directly with optional desktop, PWA, Cloudflare Pages, and Android/iOS module prompts (`cargo-generate.toml`):
 
@@ -33,16 +34,6 @@ Available `cargo-generate.toml` template flags (all default to `true`):
 - `include_mobile`: Android/iOS support: the `android_main`/`ios_main` entry points in `crates/app`, the `android/` Gradle and `ios/` XcodeGen host projects, the `scripts/build-android.*` and `scripts/build-ios.*` scripts, the mobile toolchain targets and the `mobile.yml` CI check
 
 > **License notice:** Generated projects inherit the template's PolyForm Noncommercial 1.0.0 (`LICENSE`) terms unless a separate commercial license is granted.
-
-### Option B: GitHub Template
-
-1. Click **"Use this template"** > **"Create a new repository"** on GitHub.
-2. Clone your new repository locally:
-   ```bash
-   git clone https://github.com/your-username/your-app-name.git
-   cd your-app-name
-   ```
-3. Follow the [Customizing for Your App](#-customizing-for-your-app) guide below to personalize the project name and metadata.
 
 ---
 
