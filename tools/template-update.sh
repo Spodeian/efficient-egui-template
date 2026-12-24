@@ -25,7 +25,8 @@ cd "$(git rev-parse --show-toplevel)"
 [ -z "$(git status --porcelain)" ] || die "commit or stash your changes first"
 command -v cargo-generate >/dev/null || die "install cargo-generate first"
 field() { tr -d '\r' <.template.toml | sed -n "s/^$1 = \"\(.*\)\"\$/\1/p" | head -n 1; }
-url=${url:-$(field template)}
+source=$(field template)
+url=${url:-$source}
 from=${from:-$(field commit)}
 name=$(field name)
 # The generator writes the authors into files, so regenerate as whoever generated the project.
@@ -111,8 +112,10 @@ if ! git cherry-pick -n "$change" >"$work/log" 2>&1; then
   conflicts=$(git diff --name-only --diff-filter=U)
   [ -n "$conflicts" ] || { cat "$work/log" >&2; die "could not apply the template's changes"; }
 fi
-# The new output's record holds any question added since; only the commit is written here.
-sed "s/^commit = \".*\"/commit = \"$to\"/" "$work/$to/.template.toml" >.template.toml
+# The new output's record holds any question added since. Where the project takes updates from
+# (a fork, say) stays as it was.
+sed -e "s/^commit = \".*\"/commit = \"$to\"/" -e "s|^template = \".*\"|template = \"$source\"|" \
+  "$work/$to/.template.toml" >.template.toml
 git add .template.toml
 if [ -n "$conflicts" ]; then
   echo "template-update: resolve the conflicts, then commit:" >&2

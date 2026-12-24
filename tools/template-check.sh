@@ -85,12 +85,15 @@ replay_check() {
   cmp tools/template-update.sh "$template/tools/template-update.sh"
   git init -q && commit generated
   echo '# ours' >>.gitignore
+  # The first update must read where to update from here, and keep it.
+  sed -i.bak "s|^template = .*|template = \"$template\"|" .template.toml && rm .template.toml.bak
   commit ours
   echo 'dummy template change' >"$template/public/dummy.txt"
   sed -i.bak '1i # theirs' "$template/.gitignore" && rm "$template/.gitignore.bak"
   (cd "$template" && commit dummy)
   # No commit is recorded yet, so this also checks that the first update finds it.
-  bash tools/template-update.sh --template "$template"
+  bash tools/template-update.sh
+  grep -qF "template = \"$template\"" .template.toml
   grep -q '# theirs' .gitignore && grep -q '# ours' .gitignore && [ -f public/dummy.txt ]
   grep -qF "commit = \"$(git -C "$template" rev-parse HEAD)\"" .template.toml
   commit updated
