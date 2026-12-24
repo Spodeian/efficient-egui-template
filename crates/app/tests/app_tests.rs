@@ -443,3 +443,81 @@ proptest! {
         prop_assert_eq!(conflicts.is_empty(), non_empty.len() == unique.len());
     }
 }
+
+/// A directory of its own for one test's store.
+fn store_dir(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("egui-template-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(std::fs::create_dir_all(&dir).is_ok(), "temporary directory");
+    dir
+}
+
+fn app_with_store(dir: &std::path::Path) -> TemplateApp {
+    let options = app::storage_manager::store_options().with_dir(dir);
+    let mut app = TemplateApp::default();
+    app.store = Some(app::storage_manager::DurableStore::open(options, || {}));
+    app.apply_storage_events();
+    app
+}
+
+/// The bare `AppState` JSON that `WebStateStore` and `localStorage` held, before the envelope.
+const OLD_FORMAT: &str = r#"{"schema_version":1,"collection":{"items":[{"id":"old-1","title":"Kept from before","description":"","priority":"High","completed":true,"created_at":0}]},"config":{}}"#;
+
+#[test]
+fn old_saved_state_migrates_into_the_store() {
+    let dir = store_dir("migrates");
+    let old = dir.join(format!(
+        "{}.json",
+        app::storage_manager::DEDICATED_STORAGE_KEY
+    ));
+    std::fs::write(&old, OLD_FORMAT).unwrap();
+
+    let app = app_with_store(&dir);
+
+    assert_eq!(app.state.collection.items[0].title, "Kept from before");
+    assert!(!old.exists(), "the old copy is retired once migrated");
+    let reopened = app_with_store(&dir);
+    assert_eq!(reopened.state.collection, app.state.collection);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn changes_are_saved_and_an_unchanged_state_is_not_rewritten() {
+    let dir = store_dir("saves");
+    let mut app = app_with_store(&dir);
+    app.apply_storage_events();
+    let file = dir.join(format!("{}.state.json", shared::SITE.id));
+    assert!(file.exists(), "a first run writes what it started with");
+
+    std::fs::remove_file(&file).unwrap();
+    app.persist_state();
+    assert!(!file.exists(), "nothing changed, so nothing is written");
+
+    app.state.collection.toggle_completed("item-1");
+    app.persist_state();
+    assert_eq!(app_with_store(&dir).state.collection, app.state.collection);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn unreadable_saved_state_is_never_overwritten() {
+    let dir = store_dir("unreadable");
+    let file = dir.join(format!("{}.state.json", shared::SITE.id));
+    std::fs::write(&file, "{corrupt").unwrap();
+
+    let mut app = app_with_store(&dir);
+    assert!(
+        app.status_toast
+            .as_ref()
+            .unwrap()
+            .0
+            .contains("could not be read")
+    );
+    app.state.collection.toggle_completed("item-1");
+    app.persist_state();
+    app.apply_storage_events();
+
+    assert_eq!(app.status_toast.as_ref().unwrap().0, "⚠ Not saved");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "{corrupt");
+    std::fs::remove_dir_all(dir).unwrap();
+}

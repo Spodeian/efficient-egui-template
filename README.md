@@ -87,7 +87,7 @@ graph TD
   - **Shared-Link Banner & Bottom Status Footer**: Non-destructive preview/restore banner for `#state=` shared URLs, live storage tier indicator, quick page navigation links, and licensing notice.
 - **💾 Robust Multi-Tier State Persistence & Memory Protection**:
   - **In-Memory Tier (RAM)**: Native Rust struct representation for sub-microsecond latency, 0-allocation query paths, and 60-120 FPS rendering. Includes bounded capacity (`MEMORY_WORKING_SET_LIMIT` = 100 items) to prevent browser tab and process memory exhaustion (OOM).
-  - **Browser (IndexedDB)**: the whole state is one IndexedDB record (`spodeian-cache` `IndexedDbStore`). It is read once at startup and written asynchronously, with a burst of changes coalesced into one write and unchanged states skipped, so the UI thread never blocks on storage. State from earlier versions in `localStorage` is migrated on first run.
+  - **Browser (IndexedDB)**: the whole state is one IndexedDB record (`spodeian-cache` `IndexedDbStore`). It is read once at startup and written asynchronously, with a burst of changes coalesced into one write and unchanged states skipped, so the UI thread never blocks on storage. State from earlier versions (their IndexedDB record, or `localStorage`) is migrated on first run. Saved data that cannot be read is left untouched rather than overwritten.
   - **Desktop**: eframe's storage file, written on exit and every 30 seconds.
   - **Dual-Format Deserializer**: Attempts JSON deserialization first, seamlessly falling back to RON for backwards and forwards compatibility.
   - **Active State Persistence**: Dispatches immediate saves on user interactions (adds, toggles, deletions, resets, imports, theme changes) in addition to window close / `beforeunload` events.

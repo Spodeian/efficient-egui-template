@@ -96,3 +96,48 @@ test("a share link to the old address opens the app", async ({ page }) => {
   await expect(page).toHaveURL(/\/app\/#state=not-a-real-state$/);
   await ready(page);
 });
+
+test("data saved by the old store is moved into the new one", async ({ page }) => {
+  // A page of the same origin that does not run the app, to seed what an old version left.
+  await page.goto("/about");
+  await page.evaluate(async () => {
+    const old = JSON.stringify({
+      schema_version: 1,
+      collection: { items: [{ id: "old-1", title: "Kept from before", description: "", priority: "High", completed: false, created_at: 0 }] },
+      config: {},
+    });
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("spodeian-egui-template", 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("state");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("state", "readwrite");
+      tx.objectStore("state").put(new TextEncoder().encode(old), "serverless_template_app_state");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+
+  await page.goto("/app/");
+  await ready(page);
+  await expect(page.getByText("Kept from before").first()).toBeAttached();
+  await expect
+    .poll(() => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name)))
+    .not.toContain("spodeian-egui-template");
+  const saved = await page.evaluate(
+    () =>
+      new Promise<string>((resolve, reject) => {
+        const open = indexedDB.open("egui-template.state");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const get = open.result.transaction("state").objectStore("state").get("primary");
+          get.onsuccess = () => resolve(new TextDecoder().decode(get.result));
+          get.onerror = () => reject(get.error);
+        };
+      }),
+  );
+  expect(saved).toContain("Kept from before");
+});
