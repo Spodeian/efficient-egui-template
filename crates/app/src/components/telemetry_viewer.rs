@@ -15,7 +15,7 @@ pub fn render_telemetry_modal(app: &mut TemplateApp, ctx: &egui::Context) {
             app.state.collection.items.len(),
         );
 
-        render_telemetry_dashboard_modal(ctx, &mut app.show_telemetry_modal, &app.telemetry_data);
+        render_telemetry_dashboard_modal(ctx, &app.telemetry_data, &mut app.show_telemetry_modal);
     }
 
     if app.show_log_console {
