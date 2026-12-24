@@ -40,7 +40,8 @@ fn finalize_loaded_state(mut state: shared::AppState) -> shared::AppState {
 /// `spodeian_persist::StateMigrator` and falling back to legacy RON payloads.
 pub fn deserialize_app_state(content: &str) -> Result<shared::AppState, StorageError> {
     spodeian_persist::StateMigrator::deserialize_with_fallback(content, |trimmed| {
-        ron::from_str::<shared::AppState>(trimmed).map_err(|e| e.to_string())
+        ron::from_str::<shared::AppState>(trimmed)
+            .map_err(|e| StorageError::DeserializationFailed(e.to_string()))
     })
     .map(finalize_loaded_state)
 }

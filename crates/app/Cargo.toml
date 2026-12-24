@@ -23,11 +23,11 @@ base64 = { workspace = true }
 thiserror = { workspace = true }
 ron = { workspace = true }
 spodeian-persist = { workspace = true }
-spodeian-telemetry = { workspace = true }
+spodeian-telemetry = { workspace = true, features = ["web"] }
 spodeian-tokens = { workspace = true }
-spodeian-ui = { workspace = true, features = ["site"] }
+spodeian-ui = { workspace = true, features = ["site", "persist", "telemetry"] }
 spodeian-site = { workspace = true }
-spodeian-web-utils = { workspace = true }
+spodeian-web-utils = { workspace = true, features = ["web"] }
 
 [dev-dependencies]
 proptest = { workspace = true }
