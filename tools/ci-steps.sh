@@ -43,7 +43,7 @@ if [ -f crates/api/Cargo.toml ]; then step "clippy api wasm32" cargo clippy -p a
 slow step "docs" cargo doc --no-deps --workspace --exclude desktop
 # desktop needs the system toolchain, so it is left to GitHub Actions.
 test_pkgs=()
-for p in api app shared web xtask; do
+for p in api app shared egui-app xtask; do
   if in_scope "$p" && { [ "$p" != api ] || [ -f crates/api/Cargo.toml ]; } && { [ "$p" != xtask ] || [ -d crates/xtask ]; }; then test_pkgs+=(-p "$p"); fi
 done
 if [ ${#test_pkgs[@]} -gt 0 ]; then
