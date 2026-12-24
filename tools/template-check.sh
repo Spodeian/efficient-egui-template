@@ -72,6 +72,43 @@ check() { # the six fields above
   cd "$root"
 }
 
+# A change to the template reaches a generated project that has its own edits, and a change to the
+# same line as one of them is left as a conflict.
+replay_check() {
+  local template="$work/replay-template" name=replayed
+  cp -r "$work/template" "$template"
+  commit() { git add -A && git -c user.name=check -c user.email=check@example.com commit -qm "$1"; }
+  (cd "$template" && git init -q && commit template)
+  # Every question's default answer.
+  (cd "$work" && cargo generate --path "$template" --name "$name" --silent --vcs none)
+  cd "$work/$name"
+  cmp tools/template-update.sh "$template/tools/template-update.sh"
+  git init -q && commit generated
+  echo '# ours' >>.gitignore
+  commit ours
+  echo 'dummy template change' >"$template/public/dummy.txt"
+  sed -i.bak '1i # theirs' "$template/.gitignore" && rm "$template/.gitignore.bak"
+  (cd "$template" && commit dummy)
+  # No commit is recorded yet, so this also checks that the first update finds it.
+  bash tools/template-update.sh --template "$template"
+  grep -q '# theirs' .gitignore && grep -q '# ours' .gitignore && [ -f public/dummy.txt ]
+  grep -qF "commit = \"$(git -C "$template" rev-parse HEAD)\"" .template.toml
+  commit updated
+  sed -i.bak 's/theirs/theirs, edited/' .gitignore && rm .gitignore.bak
+  commit mine
+  sed -i.bak 's/theirs/theirs, again/' "$template/.gitignore" && rm "$template/.gitignore.bak"
+  (cd "$template" && commit again)
+  if bash tools/template-update.sh --template "$template"; then
+    echo "template-check: a conflicting template change was not reported" >&2
+    return 1
+  fi
+  grep -q '^<<<<<<<' .gitignore
+  cd "$root"
+}
+
+echo "=== template-check: replaying a template change"
+replay_check
+
 for set in "${sets[@]}"; do
   echo "=== template-check: $set"
   # shellcheck disable=SC2086
