@@ -1,8 +1,8 @@
 //! Web entrypoint and WebRunner for the Serverless & Desktop Template.
-#![warn(missing_docs)]
+#![deny(missing_docs)]
 
 #[cfg(target_arch = "wasm32")]
-use app::TemplateApp;
+use app::{TemplateApp, store_options};
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::{JsCast, prelude::*};
 
@@ -12,10 +12,6 @@ use wasm_bindgen::{JsCast, prelude::*};
 pub fn main() {
     // Universal telemetry & logging initialization
     spodeian_telemetry::init_default();
-
-    let initial_hash = web_sys::window()
-        .and_then(|win| win.location().hash().ok())
-        .filter(|h| !h.is_empty());
 
     // Spawn the async eframe WebRunner natively
     wasm_bindgen_futures::spawn_local(async move {
@@ -43,16 +39,7 @@ pub fn main() {
             .start(
                 canvas,
                 web_options,
-                Box::new(move |cc| {
-                    let mut template_app = TemplateApp::new(cc);
-                    if let Some(ref hash) = initial_hash
-                        && hash.contains("state=")
-                        && let Err(e) = template_app.load_shared_url_hash(hash)
-                    {
-                        tracing::warn!("Ignoring invalid #state URL hash: {e}");
-                    }
-                    Ok(Box::new(template_app))
-                }),
+                Box::new(|cc| Ok(Box::new(TemplateApp::new(cc, store_options())))),
             )
             .await;
     });

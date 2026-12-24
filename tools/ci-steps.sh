@@ -25,6 +25,15 @@ template_e2e() {
   if [ -f wrangler.toml ]; then cp "$LOG/wrangler.toml.orig" wrangler.toml; fi
   return $status
 }
+# Seconds, so never skipped: each option set holds exactly its files. The full matrix is
+# `bash tools/template-check.sh`. A generated project has neither.
+if [ -f tools/template-check.sh ]; then
+  if command -v cargo-generate >/dev/null; then
+    step "template file sets" bash tools/template-check.sh --files
+  else
+    missing "template file sets" cargo-generate
+  fi
+fi
 # mobile.yml and template.yml (project generation) are left to GitHub Actions on main.
 # The version-bump check compares a release PR with main; GitHub Actions does it there.
 fresh "licences and advisories" cargo deny --all-features check licenses advisories

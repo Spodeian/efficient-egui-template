@@ -1,6 +1,7 @@
 # Architecture Guide · `efficient-egui-template`
 
-This template targets **high-frequency interactive GUIs, 2D/3D visualizations, audio/CAD/science workbenches, and single-binary native + WASM applications** built on **`egui 0.38` / `eframe 0.38`**.
+The template is an `egui` / `eframe` app for the browser, desktop and mobile on `spodeian-core`'s
+site kit. The app is a small saved list, there to be replaced.
 
 ---
 
@@ -8,10 +9,10 @@ This template targets **high-frequency interactive GUIs, 2D/3D visualizations, a
 
 ```mermaid
 graph TD
-    Shared["crates/shared<br/>Domain Models · WGSL Shaders · Export/Import"]
-    App["crates/app<br/>TemplateApp · spodeian-ui (CommandPalette, UndoStack, ThemePicker, FramePacer) · Analytics Canvas"]
+    Shared["crates/shared<br/>State · Rules · API contract · Site manifest"]
+    App["crates/app<br/>TemplateApp on the site kit shell"]
     Desktop["crates/desktop<br/>Native eframe / Winit Executable · wgpu/glow · mimalloc Global Allocator"]
-    Web["crates/egui-app<br/>Trunk WASM client at /app/ · WebRunner (#egui_canvas) · #state= hash loader"]
+    Web["crates/egui-app<br/>Trunk WASM client at /app/ · WebRunner (#egui_canvas)"]
 
     App --> Shared
     Desktop --> App
@@ -22,10 +23,10 @@ graph TD
 
 | Crate | Features | Responsibility |
 |---|---|---|
-| `crates/shared` | *(default)* | Pure Rust domain entities (`Item`, `ItemCollection`, `AppState`, `AccessibilityPreferences`), `ParametricPreviewConfig`, bundled `PARAMETRIC_HARMONIC_WGSL_SHADER`, and JSON/CSV/BSON/SVG/HTML/`#state=` interchange. |
-| `crates/app` | `accesskit`, `persistence`, `wgpu` *(or `glow`)* | Immediate-mode UI (`TemplateApp`), `spodeian-ui` shell widgets (`CommandPaletteWidget`, `UndoStack`, `LogConsoleWidget`, `ReactiveFramePacer`), interactive 2D pan/zoom canvas, Zen Mode (`F11`), and the `storage_manager` module. |
+| `crates/shared` | *(default)* | `AppState`, `Item`, `check_title`, the API's types and `summarize`, and `SITE`. |
+| `crates/app` | `accesskit`, `persistence`, `wgpu` *(or `glow`)* | `TemplateApp`: the kit shell, the list, and saving. |
 | `crates/desktop` | `accesskit`, `persistence`, `wgpu` *(or `glow`)* | Native desktop executable (`winit` viewport min `320x240`, `mimalloc` allocator, `tracing` console diagnostics (`spodeian_telemetry::init_default`)). |
-| `crates/egui-app` | `accesskit`, `persistence`, `wgpu` *(or `glow`)* | WebAssembly entrypoint booting `eframe::WebRunner` on `#egui_canvas`, mirroring egui's AccessKit tree into an HTML/ARIA overlay for screen readers (`spodeian_ui::web::install_accesskit`, behind the `accesskit` feature), loading `#state=` URL hashes on launch, and registering the service worker that the build writes. |
+| `crates/egui-app` | `accesskit`, `persistence`, `wgpu` *(or `glow`)* | WebAssembly entrypoint booting `eframe::WebRunner` on `#egui_canvas`, mirroring egui's AccessKit tree into an HTML/ARIA overlay for screen readers (`spodeian_ui::web::install_accesskit`, behind the `accesskit` feature), and registering the service worker that the build writes. |
 
 `crates/api` (the optional Cloudflare Worker JSON API) and `crates/xtask` (`cargo xtask` site build) are the other two workspace members.
 
@@ -36,30 +37,25 @@ builds the app at `/`, and `scripts/build.sh` adds the Worker.
 
 ---
 
-## 2. Graphics Backends (`wgpu` vs. `glow`) & WGSL Compute
+## 2. Graphics Backends
 
-- **Default (`wgpu`)**: Compiles `eframe/wgpu` targeting **Vulkan / Metal / DirectX 12** natively and **WebGPU** (with automatic fallback inside `eframe`) on modern browsers.
-- **Compatibility (`--no-default-features --features accesskit,persistence,glow`)**: Targets OpenGL / WebGL2 for older VMs or environments lacking WebGPU drivers. Call `app::active_renderer_label()` to inspect the compiled backend.
-- **Compute Shader Alignment**: `shared::PARAMETRIC_HARMONIC_WGSL_SHADER` provides a standalone `@compute @workgroup_size(64)` WGSL kernel matching `ParametricPreviewConfig::evaluate_harmonic_wgsl_cpu_reference()` for GPU-accelerated compute integration through a `wgpu` compute pipeline.
-
----
-
-## 3. Compute & Preview Sampling
-
-- `ParametricPreviewConfig::sample_points` and `batch_harmonic_sweep` evaluate sequentially without pulling a thread pool into the default template.
-- Add `spodeian-parallel` when your app has CPU-bound batch work large enough to benefit from native parallelism.
+`wgpu` is the default (Vulkan, Metal, DirectX 12, or WebGPU with eframe's fallback). Build with
+`--no-default-features --features accesskit,persistence,glow` for OpenGL / WebGL2.
 
 ---
 
-## 4. Frame Pacing, Persistence & Safe State Sharing
+## 3. State and Preferences
 
-- **Battery & Browser Frame Pacing (`ReactiveFramePacer`)**: Suppresses busy-loop repaints when idle and boosts cadence smoothly during hover/drag animations or modal transitions.
-- **Multi-Tier Storage & Backup**: The `storage_manager` module keeps the state in one IndexedDB record on web (loaded once, saved asynchronously and coalesced) and in eframe's storage file on desktop, while preserving schema evolution (`schema_version` + `StateMigrator`).
-- **Non-Destructive `#state=` URL Sharing**: Opening a `#state=` URL snapshots the user's pre-existing local workspace before rendering the shared preview banner (`Save Locally` vs. `Restore Local Data`).
+- `TemplateApp` owns `AppState` and saves it through `spodeian_persist::StoreHandle` only when it
+  changes: an IndexedDB record in the browser, a JSON file natively (mobile hosts pass their data
+  folder with `OpenOptions::with_dir`). Editing waits until the saved state has been read, and data
+  that cannot be read is never written over.
+- Display choices are the site kit's `Preferences`: `localStorage` in the browser, shared with the
+  static pages, and eframe's storage natively.
 
 ---
 
-## 5. WebAssembly Target Features (`.cargo/config.toml`)
+## 4. WebAssembly Target Features (`.cargo/config.toml`)
 
 - `.cargo/config.toml` configures `wasm32-unknown-unknown` with `-C target-feature=+bulk-memory,+mutable-globals,+nontrapping-fptoint,+sign-ext,+reference-types`.
 - Keep these flags aligned with `wasm-opt` / `Trunk` so browsers without SIMD or extra proposals remain supported.

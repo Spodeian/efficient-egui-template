@@ -5,7 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::models::ItemCollection;
+use crate::models::{InvalidItem, Item, check_title};
 
 /// Largest request body the API accepts, in bytes. Room for [`MAX_ITEMS`] typical items.
 pub const MAX_BODY_BYTES: usize = 512 * 1024;
@@ -28,34 +28,65 @@ pub struct HealthResponse {
     pub routes: Vec<String>,
 }
 
-/// Response of `POST /api/items/summary`: aggregate figures for a collection.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// Body of `POST /api/items/summary`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SummaryRequest {
+    /// The items to count.
+    pub items: Vec<Item>,
+}
+
+/// Response of `POST /api/items/summary`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ItemSummary {
     /// Number of items.
     pub total: usize,
-    /// Number of completed items.
-    pub completed: usize,
-    /// Number of items still open.
-    pub pending: usize,
-    /// Open items with high or critical priority.
-    pub high_priority_pending: usize,
-    /// Completed share in `0.0..=1.0` (`0.0` for an empty collection).
-    pub completion_ratio: f32,
-    /// Item counts by priority: critical, high, medium, low.
-    pub by_priority: [usize; 4],
+    /// Number of finished items.
+    pub done: usize,
 }
 
-impl From<&ItemCollection> for ItemSummary {
-    fn from(collection: &ItemCollection) -> Self {
-        Self {
-            total: collection.total_count(),
-            completed: collection.completed_count(),
-            pending: collection.pending_count(),
-            high_priority_pending: collection.high_priority_count(),
-            completion_ratio: collection.completion_ratio(),
-            by_priority: collection.priority_counts(),
+/// Why a request's items were refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
+pub enum InvalidItems {
+    /// More than [`MAX_ITEMS`].
+    #[error("too many items (limit {MAX_ITEMS})")]
+    TooMany,
+    /// The item at `index` shares its id with an earlier one.
+    #[error("items[{index}].id is a duplicate")]
+    DuplicateId {
+        /// Position in the request.
+        index: usize,
+    },
+    /// The item at `index` breaks a rule of [`check_title`].
+    #[error("items[{index}]: {reason}")]
+    Item {
+        /// Position in the request.
+        index: usize,
+        /// The broken rule.
+        reason: InvalidItem,
+    },
+}
+
+/// Checks `items` against the API limits and the model's rules, and counts them.
+///
+/// # Errors
+/// [`InvalidItems`] for the first rule broken.
+pub fn summarize(items: &[Item]) -> Result<ItemSummary, InvalidItems> {
+    if items.len() > MAX_ITEMS {
+        return Err(InvalidItems::TooMany);
+    }
+    let mut seen = std::collections::HashSet::with_capacity(items.len());
+    for (index, item) in items.iter().enumerate() {
+        check_title(&item.title).map_err(|reason| InvalidItems::Item { index, reason })?;
+        if !seen.insert(item.id) {
+            return Err(InvalidItems::DuplicateId { index });
         }
     }
+    Ok(ItemSummary {
+        total: items.len(),
+        done: items.iter().filter(|item| item.done).count(),
+    })
 }
 
 /// Error body in the RFC 9457 "problem details" format (`application/problem+json`).
@@ -70,30 +101,4 @@ pub struct Problem {
     pub status: u16,
     /// Explanation of this occurrence.
     pub detail: String,
-}
-
-/// Checks a collection against the API limits and the model's own rules.
-///
-/// # Errors
-/// Returns a human-readable reason for the first rule the collection breaks.
-pub fn validate_collection(collection: &ItemCollection) -> Result<(), String> {
-    if collection.items.len() > MAX_ITEMS {
-        return Err(format!(
-            "too many items: {} (limit {MAX_ITEMS})",
-            collection.items.len()
-        ));
-    }
-    let mut seen = std::collections::HashSet::with_capacity(collection.items.len());
-    for (index, item) in collection.items.iter().enumerate() {
-        if item.id.trim().is_empty() {
-            return Err(format!("items[{index}].id must not be empty"));
-        }
-        if item.title.trim().is_empty() {
-            return Err(format!("items[{index}].title must not be empty"));
-        }
-        if !seen.insert(item.id.as_str()) {
-            return Err(format!("items[{index}].id \"{}\" is a duplicate", item.id));
-        }
-    }
-    Ok(())
 }

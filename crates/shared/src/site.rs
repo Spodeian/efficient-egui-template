@@ -25,7 +25,7 @@ const PAGES: &[PageDef] = &[
         "help",
         "/help",
         "Help",
-        "Keyboard shortcuts, and how to set the theme, motion, spacing and text size of the app.",
+        "How to use the list, and how to set the theme, motion, spacing and text size of the app.",
     )
     .nav(Nav::Primary)
     .sitemap("0.6"),

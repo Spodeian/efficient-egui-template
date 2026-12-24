@@ -7,7 +7,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 /** Where the app is mounted. */
 const APP = existsSync("../crates/xtask") ? "/app/" : "/";
 /** A button on the first screen. */
-const FIRST_CONTROL = /Add Item/;
+const FIRST_CONTROL = /Add item/;
 /**
  * A button that takes itself off the screen when used. The last match is used: egui numbers
  * widgets by position, so removing an earlier one would hand its focus to the next.
@@ -75,6 +75,14 @@ test.describe.serial("the app's first screen", () => {
   });
 
   test("focus moves on when the focused control disappears", async () => {
+    for (const title of ["One", "Two"]) {
+      await page.getByRole("textbox", { name: "New item" }).fill(title);
+      // egui enables the button on the frame after it has the text.
+      const add = page.getByRole("button", { name: FIRST_CONTROL });
+      await expect(add).toBeEnabled();
+      await add.dispatchEvent("click");
+      await expect(page.getByRole("checkbox", { name: title })).toBeAttached();
+    }
     const vanishing = page.getByRole("button", { name: VANISHING });
     const before = await vanishing.count();
     expect(before).toBeGreaterThan(0);
