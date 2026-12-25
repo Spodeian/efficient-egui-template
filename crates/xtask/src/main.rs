@@ -43,6 +43,7 @@ fn content(id: &str) -> &'static [Block] {
     }
 }
 
+/// Renders a page from its content.
 fn render(page: &PageDef) -> Result<String, Error> {
     Ok(render_page(&SITE, page, HEAD, content(page.id)))
 }
