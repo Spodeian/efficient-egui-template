@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (notices)
+
+- `public/third-party-notices.txt` carries the licences of the bundled third-party fonts.
+
 ### Changed
 
 - The template is now `MIT OR Apache-2.0` instead of PolyForm Noncommercial. A generated project gets its own all-rights-reserved `LICENSE` and `publish = false` crates.
