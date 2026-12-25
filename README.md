@@ -2,7 +2,7 @@
 
 [![CI & Test Suite](https://github.com/Spodeian/efficient-egui-template/actions/workflows/ci.yml/badge.svg)](https://github.com/Spodeian/efficient-egui-template/actions/workflows/ci.yml)
 [![GitHub Pages](https://github.com/Spodeian/efficient-egui-template/actions/workflows/static.yml/badge.svg)](https://github.com/Spodeian/efficient-egui-template/actions/workflows/static.yml)
-[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE.md)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-APACHE)
 [![Rust: 2024 Edition](https://img.shields.io/badge/Rust-2024%20Edition-orange.svg)](https://www.rust-lang.org)
 [![egui: 0.38](https://img.shields.io/badge/egui-0.38-blueviolet.svg)](https://github.com/emilk/egui)
 [![Cloudflare Pages: v3](https://img.shields.io/badge/Cloudflare%20Pages-Build%20System%20v3-F38020.svg)](https://pages.cloudflare.com)
@@ -40,7 +40,8 @@ Later template changes reach a generated project with `bash tools/template-updat
 answers in `.template.toml` (keep it committed), merges what changed since, stages the result for you
 to review, and leaves conflict markers where you and the template changed the same lines.
 
-> **License notice:** Generated projects inherit the template's PolyForm Noncommercial 1.0.0 (`LICENSE`) terms unless a separate commercial license is granted.
+> **License:** the template is `MIT OR Apache-2.0`. A generated project gets its own all-rights-reserved
+> `LICENSE`, to replace with whatever terms you want.
 
 ### Without `xtask` (the default)
 
@@ -255,10 +256,9 @@ DOM-based apps use [`efficient-leptos-template`](https://github.com/Spodeian/eff
 
 ## 📄 License
 
-Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). You may use,
-change and share this software for any noncommercial purpose. For a
-commercial license, contact [Spodeian](https://github.com/Spodeian). Earlier
-releases keep the license they were published under.
+Licensed under either of the [Apache License, Version 2.0](LICENSE-APACHE) or the
+[MIT license](LICENSE-MIT), at your option. Releases published before this change
+keep the license they were published under.
 
-Projects generated from this template inherit the PolyForm Noncommercial
-License unless Spodeian grants otherwise.
+Unless you state otherwise, any contribution you intentionally submit for inclusion, as
+defined in the Apache-2.0 license, is dual licensed as above, without additional terms.

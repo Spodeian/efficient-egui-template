@@ -14,6 +14,8 @@ ignore = [
     "Cargo.lock",
     "CHANGELOG.md",
     "CONTRIBUTING.md",
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
     # What tests this template itself (runs cargo generate); meaningless in a generated project.
     "tools/template-check.sh",
     "tools/template-files.sh",

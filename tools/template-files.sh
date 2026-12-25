@@ -8,6 +8,8 @@ expected_files() {
       # For the template itself.
       CHANGELOG.md | CONTRIBUTING.md | Cargo.lock | cargo-generate.toml | .github/workflows/template.yml) continue ;;
       tools/template-check.sh | tools/template-files.sh | generated.rhai) continue ;;
+      LICENSE-APACHE | LICENSE-MIT) continue ;;
+      LICENSE.generated) echo LICENSE; continue ;;
       crates/desktop/*) [ "$desktop" = true ] || continue ;;
       crates/api/*) [ "$api" = true ] || continue ;;
       crates/xtask/*) [ "$xtask" = true ] || continue ;;

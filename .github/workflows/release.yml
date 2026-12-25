@@ -155,7 +155,7 @@ jobs:
           if [ "$RUNNER_OS" = "Windows" ]; then ext=".exe"; fi
           mkdir -p "package/$out"
           cp "target/${{ matrix.target }}/release/desktop$ext" "package/$out/$app$ext"
-          cp README.md LICENSE.md "package/$out/" 2>/dev/null || true
+          cp README.md LICENSE* "package/$out/" 2>/dev/null || true
           cd package
           if [ "$RUNNER_OS" = "Windows" ]; then 7z a -bso0 "../$out.zip" "$out"; else tar -czf "../$out.tar.gz" "$out"; fi
 
