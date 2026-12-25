@@ -20,6 +20,7 @@ wrangler-envs = { preview = "preview" }
 version = "0.4.0"
 authors = ["Liam <spodeian@proton.me>"]
 edition = "2024"
+# What a generated project starts with; the template repository's terms are in LICENSING.md.
 license = "Proprietary"
 publish = false
 readme = "README.md"

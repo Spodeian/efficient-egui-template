@@ -1,6 +1,8 @@
 // Runs after the files are rendered: swaps the kit's build pipeline for the standard tools.
 // The generated project gets its own licence, not the template's.
 file::rename("LICENSE.generated", "LICENSE");
+file::delete("LICENSING.md");
+file::rename("LICENSING.generated.md", "LICENSING.md");
 if !variable::get("include_xtask") {
     file::delete("crates/xtask");
     file::delete("Trunk.toml");
