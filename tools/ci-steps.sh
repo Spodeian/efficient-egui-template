@@ -57,7 +57,7 @@ if [ -f tools/template-check.sh ]; then
 fi
 # mobile.yml and template.yml (project generation) are left to GitHub Actions on main.
 # The version-bump check compares a release PR with main; GitHub Actions does it there.
-fresh "licences and advisories" cargo deny --all-features check licenses advisories
+fresh "licences and advisories" cargo deny --all-features check
 step "fmt" cargo fmt --all -- --check
 no_big_files() {
   local f big=0

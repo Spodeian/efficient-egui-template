@@ -26,3 +26,19 @@ exceptions = [
     { crate = "epaint_default_fonts", allow = ["OFL-1.1", "Ubuntu-font-1.0"] },
     { crate = "spodeian-ui", allow = ["OFL-1.1"] },
 ]
+
+# The workspace's own crates are unpublished and proprietary.
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+
+[sources.allow-org]
+github = ["Spodeian"]

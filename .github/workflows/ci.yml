@@ -41,7 +41,7 @@ jobs:
           tool: cargo-deny
 
       - name: Check dependency licenses
-        run: cargo deny --all-features check licenses advisories
+        run: cargo deny --all-features check
 
   version-bump-check:
     name: Enforce Version Bump on Main PR

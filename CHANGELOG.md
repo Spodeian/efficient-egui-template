@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+
+- The template is now `MIT OR Apache-2.0` instead of PolyForm Noncommercial. A generated project gets its own all-rights-reserved `LICENSE` and `publish = false` crates.
 - CI reads the pinned `worker-build` version from `tools/tool-versions`, and `tools/local-ci.sh`
   notes when this machine has another.
 - The template's own end-to-end step runs on an ignored copy, so a killed run no longer leaves
