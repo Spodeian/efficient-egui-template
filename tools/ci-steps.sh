@@ -20,7 +20,8 @@ template_e2e() (
   # read. So the template itself is browsed in an ignored copy: a killed run changes no tracked
   # file. A generated project has a real name and runs where it is.
   if grep -qs '[{][{]project-name}}' wrangler.toml; then
-    export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
+    # Its own build folder: an xtask built from the real tree reads that tree's files.
+    export CARGO_TARGET_DIR="$PWD/target/e2e-copy"
     copy=.stage/e2e
     mkdir -p "$copy/e2e"
     # Only the installed packages are kept from the last run.
