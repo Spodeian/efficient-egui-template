@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - CI reads the pinned `worker-build` version from `tools/tool-versions`, and `tools/local-ci.sh`
   notes when this machine has another.
-- The end-to-end step no longer edits `wrangler.toml`, so a killed run leaves it unchanged.
+- The template's own end-to-end step runs on an ignored copy, so a killed run no longer leaves
+  `wrangler.toml` edited.
 
 ### Removed
 - **Breaking for generated projects:** the demo application is gone (dashboard and analytics pages, import/export and share links, command palette, undo, zen mode, telemetry and storage windows, WGSL shader, benchmarks). The app is now a small saved list on the site kit's shell. `POST /api/items/summary` takes `{id, title, done}` items and answers `{total, done}`. Saved data from earlier builds is not carried over.

@@ -8,8 +8,6 @@ import { defineConfig, devices } from "@playwright/test";
 const port = Number(process.env.E2E_PORT ?? 8788);
 const checking = !!(process.env.CI || process.env.E2E_PORT);
 const hasWorkerConfig = existsSync("../wrangler.toml");
-// Another config file for wrangler to read, relative to the project's root.
-const config = process.env.E2E_WRANGLER_CONFIG || "wrangler.toml";
 
 export default defineConfig({
   testDir: "tests",
@@ -26,7 +24,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: hasWorkerConfig
-      ? `npx wrangler dev --cwd .. --config ${config} --port ${port} --ip 127.0.0.1`
+      ? `npx wrangler dev --cwd .. --port ${port} --ip 127.0.0.1`
       : `npx wrangler dev --assets ../dist/public --port ${port} --ip 127.0.0.1`,
     url: `http://127.0.0.1:${port}/`,
     timeout: 120_000,

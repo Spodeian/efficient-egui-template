@@ -14,16 +14,22 @@ tool_versions() {
 [ ! -f tools/tool-versions ] || tool_versions
 
 site_build() { if [ -d crates/xtask ]; then cargo xtask build --env preview; else bash scripts/build.sh preview; fi; }
-template_e2e() {
-  local status=0
-  # The template's own wrangler.toml holds a placeholder name that wrangler refuses: the browser
-  # tests use an ignored copy, so a run that is killed leaves no tracked file changed.
-  local E2E_WRANGLER_CONFIG=
-  if [ -f wrangler.toml ] && grep -q '[{][{]project-name}}' wrangler.toml; then
-    E2E_WRANGLER_CONFIG=wrangler.e2e.toml
-    sed "s/[{][{]project-name}}/e2e-check/" wrangler.toml >"$E2E_WRANGLER_CONFIG"
+# A subshell, so that moving into the copy below stays inside it.
+template_e2e() (
+  # wrangler refuses the template's placeholder name, which the build and the browser tests both
+  # read. So the template itself is browsed in an ignored copy: a killed run changes no tracked
+  # file. A generated project has a real name and runs where it is.
+  if grep -qs '[{][{]project-name}}' wrangler.toml; then
+    export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
+    copy=.stage/e2e
+    mkdir -p "$copy/e2e"
+    # Only the installed packages are kept from the last run.
+    find "$copy" -mindepth 1 -maxdepth 1 ! -name e2e -exec rm -rf {} +
+    find "$copy/e2e" -mindepth 1 -maxdepth 1 ! -name node_modules -exec rm -rf {} +
+    git ls-files -z | xargs -0 tar -c | tar -x -C "$copy" || exit 1
+    cd "$copy" || exit 1
+    sed -i "s/[{][{]project-name}}/e2e-check/" wrangler.toml
   fi
-  export E2E_WRANGLER_CONFIG
   (
     cd e2e || exit 1
     # Reinstall only when the lockfile changed since the last install (hash kept in node_modules).
@@ -37,10 +43,8 @@ template_e2e() {
     fi
   ) \
     && PATH="$PWD/e2e/node_modules/.bin:$PATH" site_build \
-    && (cd e2e && npx playwright test) || status=1
-  rm -f wrangler.e2e.toml
-  return $status
-}
+    && (cd e2e && npx playwright test)
+)
 # Seconds, so never skipped: each option set holds exactly its files. The full matrix is
 # `bash tools/template-check.sh`. A generated project has neither.
 if [ -f tools/template-check.sh ]; then
