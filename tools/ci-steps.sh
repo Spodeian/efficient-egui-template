@@ -1,12 +1,35 @@
 # This repo's checks. Sourced by tools/local-ci.sh, which explains `step`, `fresh`, `slow`,
 # `skip`, `gap` and `missing`. GitHub Actions repeats them on `main` (.github/workflows).
 
+# The versions CI installs (tools/tool-versions). A different one here is only a note: this
+# machine's tools are yours.
+tool_versions() {
+  local tool want have
+  while read -r tool want; do
+    command -v "$tool" >/dev/null || continue
+    have=$("$tool" --version 2>/dev/null | head -n 1)
+    grep -qwF "${want%$'\r'}" <<<"$have" || echo "note: CI uses $tool ${want%$'\r'}, this machine has: $have"
+  done <tools/tool-versions
+}
+[ ! -f tools/tool-versions ] || tool_versions
+
 site_build() { if [ -d crates/xtask ]; then cargo xtask build --env preview; else bash scripts/build.sh preview; fi; }
-template_e2e() {
-  local status=0
-  if [ -f wrangler.toml ]; then
-    cp wrangler.toml "$LOG/wrangler.toml.orig"
-    sed -i "s/{{project-name}}/e2e-check/" wrangler.toml
+# A subshell, so that moving into the copy below stays inside it.
+template_e2e() (
+  # wrangler refuses the template's placeholder name, which the build and the browser tests both
+  # read. So the template itself is browsed in an ignored copy: a killed run changes no tracked
+  # file. A generated project has a real name and runs where it is.
+  if grep -qs '[{][{]project-name}}' wrangler.toml; then
+    # Its own build folder: an xtask built from the real tree reads that tree's files.
+    export CARGO_TARGET_DIR="$PWD/target/e2e-copy"
+    copy=.stage/e2e
+    mkdir -p "$copy/e2e"
+    # Only the installed packages are kept from the last run.
+    find "$copy" -mindepth 1 -maxdepth 1 ! -name e2e -exec rm -rf {} +
+    find "$copy/e2e" -mindepth 1 -maxdepth 1 ! -name node_modules -exec rm -rf {} +
+    git ls-files -z | xargs -0 tar -c | tar -x -C "$copy" || exit 1
+    cd "$copy" || exit 1
+    sed -i "s/[{][{]project-name}}/e2e-check/" wrangler.toml
   fi
   (
     cd e2e || exit 1
@@ -21,10 +44,8 @@ template_e2e() {
     fi
   ) \
     && PATH="$PWD/e2e/node_modules/.bin:$PATH" site_build \
-    && (cd e2e && npx playwright test) || status=1
-  if [ -f wrangler.toml ]; then cp "$LOG/wrangler.toml.orig" wrangler.toml; fi
-  return $status
-}
+    && (cd e2e && npx playwright test)
+)
 # Seconds, so never skipped: each option set holds exactly its files. The full matrix is
 # `bash tools/template-check.sh`. A generated project has neither.
 if [ -f tools/template-check.sh ]; then

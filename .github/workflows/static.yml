@@ -45,10 +45,14 @@ jobs:
       - name: Cache Cargo Dependencies
         uses: Swatinem/rust-cache@v2
 
+      # Pinned tools, one `name version` a line.
+      - id: pins
+        shell: bash
+        run: tr -d '\r' <tools/tool-versions | tr ' ' '=' >>"$GITHUB_OUTPUT"
       - name: Install Trunk and worker-build
         uses: taiki-e/install-action@v2
         with:
-          tool: trunk,worker-build@0.9.0
+          tool: trunk,worker-build@${{ steps.pins.outputs.worker-build }}
 
       - uses: actions/setup-node@v7
         with:
@@ -94,7 +98,7 @@ jobs:
         if: steps.wb.outputs.needed == 'true'
         uses: taiki-e/install-action@v2
         with:
-          tool: worker-build@0.9.0
+          tool: worker-build@${{ steps.pins.outputs.worker-build }}
 
       - name: Deploy to Cloudflare Workers
         if: github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' && hashFiles('wrangler.toml') != ''

@@ -74,10 +74,14 @@ jobs:
       - name: Cache Cargo Dependencies
         uses: Swatinem/rust-cache@v2
 
+      # Pinned tools, one `name version` a line.
+      - id: pins
+        shell: bash
+        run: tr -d '\r' <tools/tool-versions | tr ' ' '=' >>"$GITHUB_OUTPUT"
       - name: Install Trunk and worker-build
         uses: taiki-e/install-action@v2
         with:
-          tool: trunk,worker-build@0.9.0
+          tool: trunk,worker-build@${{ steps.pins.outputs.worker-build }}
 
       - uses: actions/setup-node@v7
         with:
