@@ -16,7 +16,7 @@ spodeian-telemetry = { workspace = true }
 app = { workspace = true }
 
 [target.'cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))'.dependencies]
-mimalloc = "0.1"
+mimalloc = "3.7"
 
 [features]
 default = ["accesskit", "persistence", "wgpu"]
