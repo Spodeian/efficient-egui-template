@@ -1,11 +1,7 @@
 name = "{{project-name}}"
 # {%- if include_api %}
 # The API Worker (crates/api). Static files never run it: see run_worker_first.
-# {%- if include_xtask %}
-# Built by `cargo xtask build`.
-# {%- else %}
 # Built by `scripts/build.sh`.
-# {%- endif %}
 main = "dist/worker/index.js"
 # {%- endif %}
 compatibility_date = "2026-11-23"
@@ -33,11 +29,7 @@ enabled = true
 ENVIRONMENT = "production"
 API_MODE = "live"
 
-# {%- if include_xtask %}
-# `cargo xtask deploy --env preview` publishes here.
-# {%- else %}
 # `bash deploy.sh --env preview` publishes here.
-# {%- endif %}
 [env.preview]
 name = "{{project-name}}-preview"
 workers_dev = true

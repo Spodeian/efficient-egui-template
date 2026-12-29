@@ -4,7 +4,6 @@ commit = ""
 name = "{{project-name}}"
 
 [values]
-include_xtask = {{include_xtask}}
 include_desktop = {{include_desktop}}
 include_pwa = {{include_pwa}}
 include_cloudflare_pages = {{include_cloudflare_pages}}

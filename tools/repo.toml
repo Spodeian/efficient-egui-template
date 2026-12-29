@@ -7,7 +7,7 @@ coverage = 30 # total line coverage (30.51%); a release may not fall more than a
 [classes]
 critical = ["crates/api/"] # enquiries
 standard = []
-surface = ["crates/app/", "crates/desktop/", "crates/egui-app/", "crates/xtask/"]
+surface = ["crates/app/", "crates/desktop/", "crates/egui-app/"]
 experiment = []
 
 [[gap]]
