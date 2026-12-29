@@ -40,7 +40,7 @@ Rules the suite follows, worth keeping as it grows:
 
 - **Wait for state, never for time.** Tests wait for the accessibility tree to appear instead of sleeping.
 - **Find elements the way people do**: by role, label and visible text.
-- **Any console error fails the test.** A wasm panic surfaces there first: this is how the suite found that `spodeian-ui`'s frame pacer crashed every web build on startup.
+- **Any console error fails the test.** A wasm panic surfaces there first.
 - **Keep edge cases in the fast layers.** `e2e/tests/api.spec.ts` only proves the deployed wiring; the input-validation cases live in `crates/api/tests`.
 
 ## Coverage

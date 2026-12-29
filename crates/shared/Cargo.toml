@@ -12,8 +12,6 @@ description = "Core business models, serialization, state management, and export
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
-spodeian-persist = { workspace = true }
-spodeian-site = { workspace = true }
 
 
 [lints]

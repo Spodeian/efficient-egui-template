@@ -1,142 +1,128 @@
-//! The egui app: a small saved list on the site kit's shell. Replace [`TemplateApp::show`]'s
-//! central panel, and `shared::AppState`, with your own.
+//! Standalone egui starter app: a saved list with dark/light theming, About dialog, and
+//! browser accessibility (`egui-web-accesskit` + `egui-focus-recovery` from crates.io).
 #![deny(missing_docs)]
 
 use eframe::egui;
+use serde::{Deserialize, Serialize};
 use shared::{AppState, SITE};
-use spodeian_persist::{OpenOptions, StoreHandle};
-#[cfg(not(target_arch = "wasm32"))]
-use spodeian_site::prefs::Preferences;
-use spodeian_ui::site::{SiteUiState, about_window, apply_prefs, site_top_bar};
 
-/// Where the desktop and mobile apps keep the display choices; the browser uses the site
-/// kit's key, which the static pages read too.
-#[cfg(not(target_arch = "wasm32"))]
-const PREFS_KEY: &str = "prefs";
+/// Storage key used with `eframe::Storage` (file on native, `localStorage` in browsers).
+const STATE_KEY: &str = "app_state";
+const THEME_KEY: &str = "theme_mode";
 
-/// Where the state is saved. Mobile hosts add their data folder with `with_dir`.
-#[must_use]
-pub fn store_options() -> OpenOptions {
-    OpenOptions::new(SITE.id)
+/// Light or dark theme preference.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ThemeMode {
+    /// Dark palette.
+    #[default]
+    Dark,
+    /// Light palette.
+    Light,
 }
 
 /// The app's state and view.
 #[derive(Debug, Default)]
 pub struct TemplateApp {
-    /// What is saved.
+    /// Saved list items.
     pub state: AppState,
-    /// The visitor's display choices and the About window.
-    pub shell: SiteUiState,
-    /// The title being typed.
+    /// Active theme mode.
+    pub theme: ThemeMode,
+    /// Whether the About window is open.
+    pub about_open: bool,
+    /// Title currently being typed.
     pub draft: String,
-    /// `None` keeps the state in memory only, as tests do.
-    store: Option<StoreHandle<AppState>>,
-    /// Set once the saved state has been read, so that it is not edited before then.
-    loading: bool,
-    /// Why the last load or save failed.
+    /// Last persistence error, if any.
     error: Option<String>,
 }
 
 impl TemplateApp {
-    /// Restores the display choices and opens the store.
+    /// Restores saved state and wires browser accessibility helpers when built for `wasm32`.
     #[must_use]
-    pub fn new(cc: &eframe::CreationContext<'_>, options: OpenOptions) -> Self {
-        // Screen readers can't see inside a canvas: mirror egui's tree into the page, and
-        // recover keyboard focus when a widget disappears.
-        #[cfg(feature = "accesskit")]
-        spodeian_ui::web::install_accesskit(&cc.egui_ctx, "egui_canvas");
+    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        #[cfg(all(target_arch = "wasm32", feature = "accesskit"))]
+        {
+            // Mirrors egui's AccessKit tree into the DOM and preserves focus across dynamic updates.
+            cc.egui_ctx
+                .add_plugin(egui_web_accesskit::WebAccessKitPlugin::new("egui_canvas"));
+            cc.egui_ctx
+                .add_plugin(egui_focus_recovery::FocusRecoveryPlugin::default());
+        }
 
-        #[cfg(target_arch = "wasm32")]
-        let prefs = spodeian_site::web::load_web(SITE.id);
-        #[cfg(not(target_arch = "wasm32"))]
-        let prefs = cc
-            .storage
-            .and_then(|storage| storage.get_string(PREFS_KEY))
-            .map(|text| Preferences::decode(&text))
-            .unwrap_or_default();
-        // egui remembers its own zoom between runs, and `apply_prefs` only sets it on a
-        // change, so start from the stored choice.
-        cc.egui_ctx.set_zoom_factor(prefs.font_scale.value());
-
-        let mut app = Self::open(&cc.egui_ctx, options);
-        app.shell.prefs = prefs;
+        let mut app = Self::default();
+        if let Some(storage) = cc.storage {
+            if let Some(raw) = storage.get_string(STATE_KEY) {
+                match serde_json::from_str::<AppState>(&raw) {
+                    Ok(state) => app.state = state,
+                    Err(e) => app.error = Some(format!("Saved data could not be read: {e}")),
+                }
+            }
+            if let Some(raw) = storage.get_string(THEME_KEY)
+                && let Ok(theme) = serde_json::from_str::<ThemeMode>(&raw)
+            {
+                app.theme = theme;
+            }
+        }
+        app.apply_theme(&cc.egui_ctx);
         app
     }
 
-    /// The app over the store named by `options`, without a window. The browser reads the
-    /// store after this returns.
-    #[must_use]
-    pub fn open(ctx: &egui::Context, options: OpenOptions) -> Self {
-        let ctx = ctx.clone();
-        let store = StoreHandle::open(options, move || ctx.request_repaint());
-        let mut app = Self {
-            store: Some(store),
-            loading: true,
-            ..Self::default()
-        };
-        app.poll_store();
-        app
-    }
-
-    /// Why the last load or save failed, if it did.
+    /// Last persistence error, if any.
     #[must_use]
     pub fn error(&self) -> Option<&str> {
         self.error.as_deref()
     }
 
-    /// Saves the state. Call after a change, not every frame: native saves write at once.
-    pub fn save_state(&mut self) {
-        if let Some(store) = &self.store {
-            store.queue_save(self.state.clone());
-        }
-    }
-
-    fn poll_store(&mut self) {
-        let Some(store) = &self.store else { return };
-        if let Some(loaded) = store.take_loaded() {
-            self.loading = false;
-            match loaded {
-                Ok(Some(state)) => self.state = state,
-                Ok(None) => {}
-                // The store refuses to write over what it could not read.
-                Err(e) => self.error = Some(format!("Saved data could not be read: {e}")),
-            }
-        }
-        match store.take_outcome() {
-            Some(spodeian_persist::SaveOutcome::Failed(e)) => {
-                self.error = Some(format!("Not saved: {e}"));
-            }
-            Some(_) => self.error = None,
-            None => {}
-        }
+    fn apply_theme(&self, ctx: &egui::Context) {
+        let visuals = match self.theme {
+            ThemeMode::Dark => egui::Visuals::dark(),
+            ThemeMode::Light => egui::Visuals::light(),
+        };
+        ctx.set_visuals(visuals);
     }
 
     /// Draws one frame.
     pub fn show(&mut self, ui: &mut egui::Ui) {
-        apply_prefs(ui.ctx(), &SITE, &self.shell.prefs);
-        self.poll_store();
         egui::Panel::top("top_bar").show(ui, |ui| {
-            if site_top_bar(ui, &SITE, &mut self.shell) {
-                // Native choices are written by `eframe::App::save`.
-                #[cfg(target_arch = "wasm32")]
-                spodeian_site::web::save_web(SITE.id, &self.shell.prefs, None);
-            }
+            ui.horizontal(|ui| {
+                ui.strong(SITE.name);
+                ui.separator();
+                let next_label = match self.theme {
+                    ThemeMode::Dark => "Light theme",
+                    ThemeMode::Light => "Dark theme",
+                };
+                if ui.button(next_label).clicked() {
+                    self.theme = match self.theme {
+                        ThemeMode::Dark => ThemeMode::Light,
+                        ThemeMode::Light => ThemeMode::Dark,
+                    };
+                    self.apply_theme(ui.ctx());
+                }
+                if ui.button("About").clicked() {
+                    self.about_open = !self.about_open;
+                }
+            });
         });
-        about_window(ui.ctx(), &SITE, &mut self.shell.about_open);
+
+        if self.about_open {
+            egui::Window::new("About")
+                .open(&mut self.about_open)
+                .collapsible(false)
+                .resizable(false)
+                .show(ui.ctx(), |ui| {
+                    ui.label(SITE.description);
+                    ui.small("Built with Rust, egui, and eframe.");
+                });
+        }
+
         egui::CentralPanel::default().show(ui, |ui| {
             if let Some(error) = &self.error {
                 ui.colored_label(ui.visuals().error_fg_color, error);
-            }
-            if self.loading {
-                ui.spinner();
-                return;
             }
             self.list(ui);
         });
     }
 
     fn list(&mut self, ui: &mut egui::Ui) {
-        let mut changed = false;
         ui.horizontal_wrapped(|ui| {
             let label = ui.label("New item");
             let field = ui
@@ -149,7 +135,6 @@ impl TemplateApp {
                 .clicked();
             if (entered || clicked) && self.state.add(&self.draft).is_ok() {
                 self.draft.clear();
-                changed = true;
             }
         });
         ui.separator();
@@ -159,10 +144,9 @@ impl TemplateApp {
         let mut removed = None;
         egui::ScrollArea::vertical().show(ui, |ui| {
             for item in &mut self.state.items {
-                // Ids by item, not by position, so focus never moves to another row.
                 ui.push_id(item.id, |ui| {
                     ui.horizontal(|ui| {
-                        changed |= ui.checkbox(&mut item.done, &item.title).changed();
+                        ui.checkbox(&mut item.done, &item.title);
                         if ui.button("Delete").clicked() {
                             removed = Some(item.id);
                         }
@@ -172,21 +156,20 @@ impl TemplateApp {
         });
         if let Some(id) = removed {
             self.state.remove(id);
-            changed = true;
-        }
-        if changed {
-            self.save_state();
         }
     }
 }
 
 impl eframe::App for TemplateApp {
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
-        #[cfg(not(target_arch = "wasm32"))]
-        storage.set_string(PREFS_KEY, self.shell.prefs.encode());
-        // The browser saves the choices when they change.
-        #[cfg(target_arch = "wasm32")]
-        let _ = storage;
+        if self.error.is_none()
+            && let Ok(raw) = serde_json::to_string(&self.state)
+        {
+            storage.set_string(STATE_KEY, raw);
+        }
+        if let Ok(raw) = serde_json::to_string(&self.theme) {
+            storage.set_string(THEME_KEY, raw);
+        }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
@@ -197,28 +180,19 @@ impl eframe::App for TemplateApp {
 // {%- if include_mobile %}
 #[cfg(any(target_os = "android", target_os = "ios"))]
 fn run_mobile(mut options: eframe::NativeOptions, data_dir: Option<std::path::PathBuf>) {
-    spodeian_telemetry::init_default();
-    let store = match data_dir {
-        Some(dir) => {
-            options.persistence_path = Some(dir.join("app.ron"));
-            store_options().with_dir(dir)
-        }
-        None => {
-            tracing::warn!("No app data folder found; state may not be saved.");
-            store_options()
-        }
-    };
+    if let Some(dir) = data_dir {
+        options.persistence_path = Some(dir.join("app.ron"));
+    }
     if let Err(e) = eframe::run_native(
         "{{project-name}}",
         options,
-        Box::new(move |cc| Ok(Box::new(TemplateApp::new(cc, store)))),
+        Box::new(|cc| Ok(Box::new(TemplateApp::new(cc)))),
     ) {
         tracing::error!("Failed to run the egui app: {e}");
     }
 }
 
 #[cfg(target_os = "android")]
-// The Android runtime looks this symbol up by name.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 fn android_main(app: winit::platform::android::activity::AndroidApp) {
@@ -235,7 +209,6 @@ fn android_main(app: winit::platform::android::activity::AndroidApp) {
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub extern "C" fn ios_main() {
-    // HOME is the app's sandbox; Library/Application Support is private to the app and backed up.
     let data_dir =
         std::env::home_dir().map(|home| home.join("Library").join("Application Support"));
     run_mobile(eframe::NativeOptions::default(), data_dir);

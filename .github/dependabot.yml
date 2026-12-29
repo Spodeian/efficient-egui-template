@@ -1,4 +1,4 @@
-# Monthly, grouped, into `dev` (plan section 12.2). spodeian-* and sml-* are moved by the core bump PRs.
+# Monthly, grouped, into `dev`.
 version: 2
 updates:
   - package-ecosystem: cargo
@@ -11,7 +11,7 @@ updates:
         update-types: [minor, patch]
         exclude-patterns: ["egui*", "eframe", "leptos*", "wasm-bindgen*"]
     ignore:
-      - dependency-name: "spodeian-*"
+      - dependency-name: "eframe"
       - dependency-name: "sml-*"
       - dependency-name: "base64"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]

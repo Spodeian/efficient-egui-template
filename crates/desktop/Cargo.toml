@@ -12,7 +12,6 @@ description = "Native desktop runner for the Serverless & Desktop Template"
 eframe = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
-spodeian-telemetry = { workspace = true }
 app = { workspace = true }
 
 [target.'cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))'.dependencies]

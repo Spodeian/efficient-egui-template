@@ -1,5 +1,5 @@
 // What every egui app on the site kit must do (plan P7c). An app copies this file and edits
-// the four values below; see docs/EGUI_APPS.md in spodeian-core.
+// the four values below.
 import { existsSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";

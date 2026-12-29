@@ -1,14 +1,9 @@
+# `trunk serve` to develop; scripts/build.sh for a full build.
 [build]
-# For `trunk serve` while developing; `cargo xtask build` passes its own paths.
 target = "crates/egui-app/index.html"
-dist = "dist/trunk"
-public_url = "/app/"
-wasm_opt = "0"
+dist = "dist/public"
 
 [serve]
 address = "127.0.0.1"
 port = 8080
 open = false
-
-[clean]
-value = true

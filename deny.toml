@@ -18,16 +18,12 @@ allow = [
     "MPL-2.0",
     "CC0-1.0",
     "BSL-1.0",
-    # This workspace's own crates and other spodeian-core git dependencies.
-    "PolyForm-Noncommercial-1.0.0",
 ]
 exceptions = [
     # egui's bundled fonts (Hack, Noto, Ubuntu-Light).
     { crate = "epaint_default_fonts", allow = ["OFL-1.1", "Ubuntu-font-1.0"] },
-    { crate = "spodeian-ui", allow = ["OFL-1.1"] },
 ]
 
-# The workspace's own crates are unpublished and proprietary.
 [licenses.private]
 ignore = true
 
@@ -40,5 +36,9 @@ allow-wildcard-paths = true
 unknown-registry = "deny"
 unknown-git = "deny"
 
-[sources.allow-org]
-github = ["Spodeian"]
+[advisories]
+version = 2
+ignore = [
+    # Transitive via accesskit_unix -> zbus 5.19 (no patched release yet); review by 2027-04-27.
+    "RUSTSEC-2026-0724",
+]

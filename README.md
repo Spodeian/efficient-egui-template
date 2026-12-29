@@ -80,22 +80,21 @@ graph TD
     Web --> Shared
 ```
 
-- **[`crates/shared`](crates/shared)**: the saved state and its rules (`AppState`, `check_title`), the API's request and response types, and the site manifest.
-- **[`crates/app`](crates/app)**: `TemplateApp`: the kit's top bar, Display menu and About window, the list, and saving through `spodeian-persist`.
+- **[`crates/shared`](crates/shared)**: the saved state and its rules (`AppState`, `check_title`), the API's request and response types, and app metadata.
+- **[`crates/app`](crates/app)**: `TemplateApp`: the top bar, light/dark theme toggle, About window, the list, and `eframe::Storage` JSON persistence.
 - **[`crates/desktop`](crates/desktop)**: Native runner configured with `tracing` logging and native window viewport settings.
 - **[`crates/api`](crates/api)** (optional): a JSON API (`axum` on Cloudflare Workers via `workers-rs`). The Worker serves `dist/public` as static files and runs Rust only for `/api/*`, so the app stays a static, offline-capable bundle while the API shares its origin with no CORS. Request and response types live in `shared::api`, so client and server cannot drift. Endpoints: `GET /api/health` and `POST /api/items/summary`; errors are RFC 9457 `application/problem+json`.
-- **[`crates/egui-app`](crates/egui-app)**: the browser entrypoint of the app, served at `/app/`.
-- **[`crates/shared/src/site.rs`](crates/shared/src/site.rs)**: the site manifest (brand, pages, address).
-- **[`crates/xtask`](crates/xtask)**: the static pages around the app, and `cargo xtask build | deploy | serve`.
+- **[`crates/egui-app`](crates/egui-app)**: the browser entrypoint of the app.
+- **[`crates/shared/src/site.rs`](crates/shared/src/site.rs)**: basic app metadata (id, name, description).
 
 ---
 
 ## ✨ What the app shows
 
 - **One UI for browser, desktop and mobile.** `wgpu` by default, `glow` as a feature.
-- **The site kit's shell** (`spodeian-ui`): theme (light, dark, high contrast), motion, dyslexia-friendly text and text size, following the system until chosen. In the browser the choice is shared with the static pages.
-- **Saved state** (`spodeian-persist` `StoreHandle`): a versioned record in IndexedDB or a file. Data that cannot be read is left untouched rather than overwritten.
-- **Accessibility:** egui's AccessKit tree is mirrored into the page for screen readers, and keyboard focus is recovered when a widget disappears.
+- **Standalone dark/light theme & About dialog:** zero private dependencies; dual-licensed `MIT OR Apache-2.0`.
+- **Saved state (`eframe::Storage`):** JSON persistence on native and `localStorage` in browsers; unreadable saved data is reported without overwriting.
+- **Accessibility:** egui's AccessKit tree is mirrored into the page using public crates.io `egui-web-accesskit` and `egui-focus-recovery`.
 - **Offline use** (PWA option) and a **JSON API** (API option) that validates with the same code as the app.
 
 ---
