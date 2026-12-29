@@ -7,17 +7,14 @@
 # Reads tracked files only: `git add` a new one first.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
-# include_xtask include_desktop include_pwa include_cloudflare_pages include_mobile include_api
-# Every value of each option appears with every value of each other one that it can go with
-# (pairwise; include_api needs include_cloudflare_pages). The last set is the default.
+# desktop pwa cloudflare_pages mobile api
 sets=(
-  "false false false false false false"
-  "true true true false true false"
-  "false true true true false true"
-  "true false false true true true"
-  "false false true true true false"
-  "true true false true false false"
-  "false true true true true true"
+  "false false false false false"
+  "true true false true false"
+  "true true true false true"
+  "false false true true true"
+  "false true true true false"
+  "true true true true true"
 )
 files_only=false
 [ "${1:-}" != --files ] || { files_only=true; shift; }
@@ -33,10 +30,10 @@ mkdir "$work/template"
 # One build folder for all the projects, so dependencies compile once.
 export CARGO_TARGET_DIR=${TEMPLATE_CHECK_TARGET:-$root/target/template-check}
 
-check() { # the six fields above
-  xtask=$1 desktop=$2 pwa=$3 cloudflare=$4 mobile=$5 api=$6
-  local name options=(-d include_xtask="$1" -d include_desktop="$2" -d include_pwa="$3"
-    -d include_cloudflare_pages="$4" -d include_mobile="$5")
+check() { # the five fields above
+  desktop=$1 pwa=$2 cloudflare=$3 mobile=$4 api=$5
+  local name options=(-d include_desktop="$1" -d include_pwa="$2"
+    -d include_cloudflare_pages="$3" -d include_mobile="$4")
   [ "$cloudflare" = false ] || options+=(-d include_api="$api")
   name=check-$(printf %s "$*" | cksum | cut -d' ' -f1)
   # cargo-generate deletes hook files relative to the current folder, so run it from outside.
@@ -63,7 +60,7 @@ check() { # the six fields above
   cargo clippy -p app -p shared -p egui-app --target wasm32-unknown-unknown -- -D warnings
   cargo test --workspace --exclude desktop -q
   build() { # preview | production
-    if [ "$xtask" = true ]; then cargo xtask build --env "$1"; else bash scripts/build.sh "$1"; fi
+    bash scripts/build.sh "$1"
   }
   (cd e2e && npm ci --prefer-offline --no-audit --no-fund && npx playwright install chromium)
   PATH="$PWD/e2e/node_modules/.bin:$PATH" build preview

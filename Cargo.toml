@@ -2,29 +2,15 @@
 resolver = "3"
 members = ["crates/*"]
 
-# {%- if include_xtask %}
-# What `cargo xtask` builds (spodeian-site, from spodeian-core): static pages around the egui
-# app at /app/.
-[workspace.metadata.spodeian]
-client = "none"
-# {% if include_cloudflare_pages %}{% if include_api %}
-worker = true
-# {% endif %}{% endif %}{% if include_pwa %}
-pwa = true
-# {% endif %}
-wrangler-envs = { preview = "preview" }
-# {%- endif %}
-
 # Shared metadata for all workspace packages
 [workspace.package]
 version = "0.4.0"
 authors = ["Liam <spodeian@proton.me>"]
 edition = "2024"
-# What a generated project starts with; the template repository's terms are in LICENSING.md.
-license = "Proprietary"
+license = "MIT OR Apache-2.0"
 publish = false
 readme = "README.md"
-description = "Modern, modular Serverless (WASM/Cloudflare Pages) & Native Desktop template built with Rust and egui"
+description = "Standalone Serverless (WASM/Cloudflare Pages) & Native Desktop template built with Rust and egui"
 repository = "https://github.com/Spodeian/{{project-name}}"
 
 [workspace.dependencies]
@@ -54,10 +40,9 @@ wasm-bindgen-test = "0.3"
 winit = { version = "0.30", default-features = false }
 android-activity = { version = "0.6", default-features = false, features = ["native-activity"] }
 # {% endif %}
-spodeian-telemetry = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1" }
-spodeian-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1" }
-spodeian-persist = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1" }
-spodeian-site = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1" }
+# Public crates.io web accessibility & focus recovery helpers for egui canvas apps.
+egui-web-accesskit = "0.38"
+egui-focus-recovery = "0.38"
 
 # Lint policy shared by every crate (`[lints] workspace = true`).
 [workspace.lints.rust]
@@ -67,10 +52,6 @@ unsafe_code = "deny"
 unwrap_used = "warn"
 dbg_macro = "warn"
 undocumented_unsafe_blocks = "warn"
-# Same set as spodeian-core's `[workspace.lints]`.
-must_use_candidate = "warn"
-missing_const_for_fn = "warn"
-needless_pass_by_ref_mut = "warn"
 fn_params_excessive_bools = "warn"
 print_stdout = "warn"
 print_stderr = "warn"

@@ -2,7 +2,6 @@ use shared::{
     AppState, InvalidItem, Item, MAX_TITLE_CHARS, SITE,
     api::{InvalidItems, ItemSummary, MAX_ITEMS, summarize},
 };
-use spodeian_persist::{StoreState, VersionedSnapshot};
 
 fn item(id: u64, title: &str, done: bool) -> Item {
     Item {
@@ -39,10 +38,9 @@ fn a_bad_title_is_refused_and_changes_nothing() {
 
 #[test]
 fn saved_data_with_missing_fields_still_loads() {
-    let state = AppState::migrate(1, serde_json::json!({})).unwrap();
+    let state: AppState = serde_json::from_str("{}").unwrap();
     assert_eq!(state, AppState::default());
-    let snapshot = VersionedSnapshot::new(AppState::SCHEMA, 0.0, state);
-    assert!(serde_json::to_string(&snapshot).unwrap().contains("items"));
+    assert!(serde_json::to_string(&state).unwrap().contains("items"));
 }
 
 #[test]
@@ -67,6 +65,7 @@ fn a_summary_counts_and_validates() {
 }
 
 #[test]
-fn the_manifest_is_valid() {
-    SITE.validate();
+fn the_site_metadata_is_populated() {
+    assert!(!SITE.id.is_empty());
+    assert!(!SITE.name.is_empty());
 }

@@ -1,6 +1,6 @@
 # Architecture Guide · `efficient-egui-template`
 
-The template is an `egui` / `eframe` app for the browser, desktop and mobile on `spodeian-core`'s
+The template is a standalone `egui` / `eframe` app for the browser, desktop and mobile with zero private dependencies (uses public crates.io `egui-web-accesskit` and `egui-focus-recovery` on `wasm32`).
 site kit. The app is a small saved list, there to be replaced.
 
 ---

@@ -1,7 +1,6 @@
 //! The app's saved state, and the rules the app and the API both apply to it.
 
 use serde::{Deserialize, Serialize};
-use spodeian_persist::StoreState;
 
 /// Longest item title, in characters.
 pub const MAX_TITLE_CHARS: usize = 200;
@@ -46,16 +45,12 @@ pub struct Item {
 }
 
 /// Everything the app saves. Give a new field `#[serde(default)]` behaviour (the struct
-/// already does), and raise [`StoreState::SCHEMA`] when old data needs converting.
+/// already does).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppState {
     /// The list, oldest first.
     pub items: Vec<Item>,
-}
-
-impl StoreState for AppState {
-    const SCHEMA: u32 = 1;
 }
 
 impl AppState {

@@ -1,20 +1,19 @@
-//! Native desktop application runner for the Serverless & Desktop Template.
+//! Native desktop application runner for the Serverless & Desktop egui Template.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
-use app::{TemplateApp, store_options};
+use app::TemplateApp;
 use eframe::NativeOptions;
 use eframe::egui;
-use spodeian_telemetry::init_default;
 
 fn main() -> eframe::Result<()> {
-    // Universal telemetry & logging initialization
-    init_default();
+    let _ = tracing_subscriber::fmt()
+        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
+        .try_init();
 
-    // Native window viewport configurations
     let options = NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Serverless & Desktop egui Template")
@@ -23,10 +22,9 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
 
-    // The app name picks the folder eframe saves state in, so each generated app gets its own.
     eframe::run_native(
         "{{project-name}}",
         options,
-        Box::new(|cc| Ok(Box::new(TemplateApp::new(cc, store_options())))),
+        Box::new(|cc| Ok(Box::new(TemplateApp::new(cc)))),
     )
 }

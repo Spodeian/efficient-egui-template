@@ -33,11 +33,6 @@ exclude = [
 [hooks]
 post = ["generated.rhai"]
 
-[placeholders.include_xtask]
-type = "bool"
-prompt = "Build with the kit's xtask (static pages around the app, hashed CSP, offline precache, guarded deploys)? If not: Trunk and wrangler"
-default = false
-
 [placeholders.include_desktop]
 type = "bool"
 prompt = "Include the native desktop runner crate (crates/desktop)?"
@@ -68,7 +63,7 @@ default = true
 ignore = ["crates/desktop"]
 
 [conditional.'!include_pwa']
-ignore = ["public/manifest.json"]
+ignore = ["public/manifest.json", "public/sw.js"]
 
 [conditional.'!include_cloudflare_pages']
 ignore = ["wrangler.toml", "deploy.sh"]
