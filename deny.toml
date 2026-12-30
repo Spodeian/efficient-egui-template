@@ -38,7 +38,4 @@ unknown-git = "deny"
 
 [advisories]
 version = 2
-ignore = [
-    # Transitive via accesskit_unix -> zbus 5.19 (no patched release yet); review by 2027-04-27.
-    "RUSTSEC-2026-0724",
-]
+ignore = []
