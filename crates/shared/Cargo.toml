@@ -13,6 +13,12 @@ serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rayon = { workspace = true, optional = true }
+
+[features]
+parallel = ["dep:rayon"]
+
 
 [lints]
 workspace = true

@@ -15,12 +15,17 @@ tracing-subscriber = { workspace = true }
 app = { workspace = true }
 shared = { workspace = true }
 
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+mimalloc = { workspace = true, optional = true }
+
 [features]
 default = ["accesskit", "persistence", "wgpu"]
 accesskit = ["app/accesskit", "eframe/accesskit"]
 persistence = ["app/persistence", "eframe/persistence"]
 wgpu = ["app/wgpu", "eframe/wgpu"]
 glow = ["app/glow", "eframe/glow"]
+mimalloc = ["dep:mimalloc"]
+parallel = ["app/parallel", "shared/parallel"]
 
 [lints]
 workspace = true

@@ -41,6 +41,7 @@ accesskit = ["eframe/accesskit", "dep:egui-web-accesskit", "dep:egui-focus-recov
 persistence = ["eframe/persistence"]
 wgpu = ["eframe/wgpu"]
 glow = ["eframe/glow"]
+parallel = ["shared/parallel"]
 
 
 [lints]

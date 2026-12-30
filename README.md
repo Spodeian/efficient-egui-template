@@ -47,10 +47,16 @@ to review, and leaves conflict markers where you and the template changed the sa
 cargo binstall trunk worker-build    # fast prebuilt CLI install
 trunk serve                          # develop web client with live reload
 cargo run -p desktop                 # run native desktop app
+cargo run -p desktop --release --features mimalloc,parallel  # opt-in mimalloc + rayon
 bash scripts/build.sh                # preview build into dist/public
 bash scripts/build.sh production     # release build into dist/public
 wrangler dev                         # serve the built site + API locally
 ```
+
+Optional Cargo features (all off by default where they add toolchains or native-only deps):
+- `mimalloc` (`desktop`): uses `mimalloc` as the global allocator on native targets (requires a C compiler).
+- `parallel` (`shared`, `app`, `desktop`): enables `rayon` for CPU-bound work on non-`wasm32` targets.
+- `glow` / `wgpu` (`app`, `desktop`, `egui-app`): renderer selection (`wgpu` is on by default).
 
 ---
 
