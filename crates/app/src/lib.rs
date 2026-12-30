@@ -132,24 +132,27 @@ impl TemplateApp {
     }
 
     fn poll_background_task(&mut self) {
-        if let Some(rx) = &self.bg_rx
-            && let Ok(msg) = rx.try_recv()
-        {
-            self.bg_status = Some(msg);
-            self.bg_rx = None;
+        if let Some(rx) = &self.bg_rx {
+            match rx.try_recv() {
+                Ok(msg) => {
+                    self.bg_status = Some(msg);
+                    self.bg_rx = None;
+                }
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    self.bg_status = Some("Background task ended without a result.".into());
+                    self.bg_rx = None;
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {}
+            }
         }
     }
 
     fn apply_theme(&self, ctx: &egui::Context) {
-        let visuals = match self.theme {
-            ThemeMode::System => match ctx.system_theme() {
-                Some(egui::Theme::Light) => egui::Visuals::light(),
-                _ => egui::Visuals::dark(),
-            },
-            ThemeMode::Dark => egui::Visuals::dark(),
-            ThemeMode::Light => egui::Visuals::light(),
-        };
-        ctx.set_visuals(visuals);
+        match self.theme {
+            ThemeMode::System => ctx.set_theme(egui::ThemePreference::System),
+            ThemeMode::Dark => ctx.set_theme(egui::ThemePreference::Dark),
+            ThemeMode::Light => ctx.set_theme(egui::ThemePreference::Light),
+        }
     }
 
     /// Draws one frame.

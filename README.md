@@ -61,7 +61,7 @@ The workspace is organized into four decoupled, single-responsibility crates, pl
 ```mermaid
 graph TD
     Shared["crates/shared<br/>(Saved state, validation, API contract, site manifest)"]
-    App["crates/app<br/>(The egui app on the site kit)"]
+    App["crates/app<br/>(Standalone egui app)"]
     Desktop["crates/desktop<br/>(Native Desktop Executable via eframe / Winit)"]
     Web["crates/egui-app<br/>(Trunk WASM web client)"]
     Api["crates/api (optional)<br/>(JSON API on the Cloudflare Worker, /api/*)"]
@@ -75,7 +75,7 @@ graph TD
 ```
 
 - **[`crates/shared`](crates/shared)**: the saved state and its rules (`AppState`, `check_title`), the API's request and response types, and app metadata.
-- **[`crates/app`](crates/app)**: `TemplateApp`: the top bar, light/dark theme toggle, About window, the list, and `eframe::Storage` JSON persistence.
+- **[`crates/app`](crates/app)**: `TemplateApp`: the top bar, system/dark/light theme toggle, About window, background task example, the list, and `eframe::Storage` JSON persistence.
 - **[`crates/desktop`](crates/desktop)**: Native runner configured with `tracing` logging and native window viewport settings.
 - **[`crates/api`](crates/api)** (optional): a JSON API (`axum` on Cloudflare Workers via `workers-rs`). The Worker serves `dist/public` as static files and runs Rust only for `/api/*`, so the app stays a static, offline-capable bundle while the API shares its origin with no CORS. Request and response types live in `shared::api`, so client and server cannot drift. Endpoints: `GET /api/health` and `POST /api/items/summary`; errors are RFC 9457 `application/problem+json`.
 - **[`crates/egui-app`](crates/egui-app)**: the browser entrypoint of the app.
@@ -86,7 +86,7 @@ graph TD
 ## ✨ What the app shows
 
 - **One UI for browser, desktop and mobile.** `wgpu` by default, `glow` as a feature.
-- **Standalone dark/light theme & About dialog:** zero private dependencies; dual-licensed `MIT OR Apache-2.0`.
+- **Standalone system/dark/light theme & About dialog:** zero private dependencies; dual-licensed `MIT OR Apache-2.0`.
 - **Saved state (`eframe::Storage`):** JSON persistence on native and `localStorage` in browsers; unreadable saved data is reported without overwriting.
 - **Accessibility:** egui's AccessKit tree is mirrored into the page using public crates.io `egui-web-accesskit` and `egui-focus-recovery`.
 - **Offline use** (PWA option) and a **JSON API** (API option) that validates with the same code as the app.
@@ -110,15 +110,14 @@ graph TD
 
 ## 🚀 Development Quickstart
 
-### 1. Run Site & Web App Locally (`xtask`)
-Static pages live at `/` and the `egui` app is served at `/app/`.
+### 1. Run Web App Locally
 ```bash
-cargo xtask build --env preview
-cargo xtask serve --env preview
+trunk serve                          # live-reload web client during UI iteration
 ```
-For standalone live-reload of the `egui` canvas crate during UI iteration:
+Or build and serve the full preview bundle (including the optional Cloudflare Worker API):
 ```bash
-cargo xtask build --env preview && npx wrangler dev --config dist/wrangler.toml
+bash scripts/build.sh preview
+wrangler dev
 ```
 
 ### 2. Run Native Desktop App
@@ -144,7 +143,7 @@ cargo test -p egui-app --test wasm_tests --target wasm32-unknown-unknown
 ```bash
 cd e2e && npm ci && npx playwright install chromium && npx playwright test
 ```
-Needs the built site in `dist/` (`cargo xtask build --env preview`). [TESTING.md](TESTING.md) describes each test layer and what belongs in it.
+Needs the built site in `dist/public/` (`bash scripts/build.sh preview`). [TESTING.md](TESTING.md) describes each test layer and what belongs in it.
 
 ### 6. Run Static Analysis & Linter
 ```bash
@@ -155,13 +154,11 @@ cargo clippy --workspace --all-targets --all-features -- -D warnings
 
 ## 📦 Production Builds & Deployment
 
-### The site
+### The web bundle
 ```bash
-cargo xtask build --env preview      # or production
+bash scripts/build.sh preview        # or production
 ```
-The site is written to `dist/public/`: the static pages, the app under `app/`, and `_headers`, the sitemap and the service worker. It needs `trunk`, and with the API also `worker-build` and `wrangler` (`npm ci --prefix e2e`, then put `e2e/node_modules/.bin` on your `PATH`).
-
-After changing the brand accent, regenerate the stylesheet: `cargo xtask css --out public/kit.css`.
+The built app is written to `dist/public/` (with `_headers` and, when enabled, the manifest and service worker). It needs `trunk`, and with the API also `worker-build` and `wrangler` (`npm ci --prefix e2e`, then put `e2e/node_modules/.bin` on your `PATH`).
 
 ### Cloudflare Pages (Build System v3)
 
