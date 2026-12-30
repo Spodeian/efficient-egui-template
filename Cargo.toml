@@ -11,7 +11,7 @@ license = "MIT OR Apache-2.0"
 publish = false
 readme = "README.md"
 description = "Standalone Serverless (WASM/Cloudflare Pages) & Native Desktop template built with Rust and egui"
-repository = "https://github.com/Spodeian/{{project-name}}"
+repository = "https://github.com/example/{{project-name}}"
 
 [workspace.dependencies]
 eframe = { version = "0.38", default-features = false, features = ["default_fonts"] }
