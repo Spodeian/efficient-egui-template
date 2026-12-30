@@ -996,7 +996,6 @@ dependencies = [
  "console_error_panic_hook",
  "eframe",
  "log",
- "tracing",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "wasm-bindgen-test",
