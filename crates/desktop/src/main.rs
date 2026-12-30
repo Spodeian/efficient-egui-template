@@ -1,9 +1,5 @@
-//! Native desktop application runner for the Serverless & Desktop egui Template.
+//! Native desktop application runner for the standalone egui template.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-
-#[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
-#[global_allocator]
-static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 use app::TemplateApp;
 use eframe::NativeOptions;
@@ -16,7 +12,7 @@ fn main() -> eframe::Result<()> {
 
     let options = NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("Serverless & Desktop egui Template")
+            .with_title(shared::SITE.name)
             .with_inner_size([1100.0, 750.0])
             .with_min_inner_size([320.0, 240.0]),
         ..Default::default()

@@ -1,6 +1,9 @@
-//! Standalone egui starter app: a saved list with dark/light theming, About dialog, and
-//! browser accessibility (`egui-web-accesskit` + `egui-focus-recovery` from crates.io).
+//! Standalone egui starter app: a saved list, system/dark/light theming, About dialog,
+//! non-blocking background task example, and browser accessibility
+//! (`egui-web-accesskit` + `egui-focus-recovery` from crates.io).
 #![deny(missing_docs)]
+
+use std::sync::mpsc::{Receiver, channel};
 
 use eframe::egui;
 use serde::{Deserialize, Serialize};
@@ -10,14 +13,38 @@ use shared::{AppState, SITE};
 const STATE_KEY: &str = "app_state";
 const THEME_KEY: &str = "theme_mode";
 
-/// Light or dark theme preference.
+/// Theme preference (defaults to following the OS / browser color scheme).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ThemeMode {
-    /// Dark palette.
+    /// Follow the operating system or browser color scheme.
     #[default]
+    System,
+    /// Dark palette.
     Dark,
     /// Light palette.
     Light,
+}
+
+impl ThemeMode {
+    /// Cycles `System -> Dark -> Light -> System`.
+    #[must_use]
+    pub const fn next(self) -> Self {
+        match self {
+            Self::System => Self::Dark,
+            Self::Dark => Self::Light,
+            Self::Light => Self::System,
+        }
+    }
+
+    /// Label shown on the theme toggle button.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::System => "Theme: System",
+            Self::Dark => "Theme: Dark",
+            Self::Light => "Theme: Light",
+        }
+    }
 }
 
 /// The app's state and view.
@@ -31,6 +58,10 @@ pub struct TemplateApp {
     pub about_open: bool,
     /// Title currently being typed.
     pub draft: String,
+    /// Status message from the last background task.
+    pub bg_status: Option<String>,
+    /// Channel receiving results from a non-blocking background task.
+    bg_rx: Option<Receiver<String>>,
     /// Last persistence error, if any.
     error: Option<String>,
 }
@@ -47,6 +78,12 @@ impl TemplateApp {
             cc.egui_ctx
                 .add_plugin(egui_focus_recovery::FocusRecoveryPlugin::default());
         }
+
+        // Custom font hook (uncomment and bundle a .ttf/.otf file via `include_bytes!`):
+        // let mut fonts = egui::FontDefinitions::default();
+        // fonts.font_data.insert("custom".into(), std::sync::Arc::new(egui::FontData::from_static(include_bytes!("../assets/font.ttf"))));
+        // fonts.families.entry(egui::FontFamily::Proportional).or_default().insert(0, "custom".into());
+        // cc.egui_ctx.set_fonts(fonts);
 
         let mut app = Self::default();
         if let Some(storage) = cc.storage {
@@ -72,30 +109,66 @@ impl TemplateApp {
         self.error.as_deref()
     }
 
+    /// Starts a tiny non-blocking background task that sends its result over an `mpsc` channel
+    /// and wakes the UI with `ctx.request_repaint()`.
+    pub fn start_background_task(&mut self, ctx: &egui::Context) {
+        let (tx, rx) = channel();
+        let count = self.state.items.len();
+        self.bg_rx = Some(rx);
+        self.bg_status = Some("Running…".into());
+        let ctx = ctx.clone();
+
+        #[cfg(not(target_arch = "wasm32"))]
+        std::thread::spawn(move || {
+            let _ = tx.send(format!("Checked {count} item(s) off the UI thread."));
+            ctx.request_repaint();
+        });
+
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = tx.send(format!("Checked {count} item(s) without blocking UI."));
+            ctx.request_repaint();
+        }
+    }
+
+    fn poll_background_task(&mut self) {
+        if let Some(rx) = &self.bg_rx {
+            match rx.try_recv() {
+                Ok(msg) => {
+                    self.bg_status = Some(msg);
+                    self.bg_rx = None;
+                }
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    self.bg_status = Some("Background task ended without a result.".into());
+                    self.bg_rx = None;
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {}
+            }
+        }
+    }
+
     fn apply_theme(&self, ctx: &egui::Context) {
-        let visuals = match self.theme {
-            ThemeMode::Dark => egui::Visuals::dark(),
-            ThemeMode::Light => egui::Visuals::light(),
-        };
-        ctx.set_visuals(visuals);
+        match self.theme {
+            ThemeMode::System => ctx.set_theme(egui::ThemePreference::System),
+            ThemeMode::Dark => ctx.set_theme(egui::ThemePreference::Dark),
+            ThemeMode::Light => ctx.set_theme(egui::ThemePreference::Light),
+        }
     }
 
     /// Draws one frame.
     pub fn show(&mut self, ui: &mut egui::Ui) {
+        self.poll_background_task();
+
         egui::Panel::top("top_bar").show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.strong(SITE.name);
                 ui.separator();
-                let next_label = match self.theme {
-                    ThemeMode::Dark => "Light theme",
-                    ThemeMode::Light => "Dark theme",
-                };
-                if ui.button(next_label).clicked() {
-                    self.theme = match self.theme {
-                        ThemeMode::Dark => ThemeMode::Light,
-                        ThemeMode::Light => ThemeMode::Dark,
-                    };
+                if ui.button(self.theme.label()).clicked() {
+                    self.theme = self.theme.next();
                     self.apply_theme(ui.ctx());
+                }
+                if ui.button("Run task").clicked() {
+                    self.start_background_task(ui.ctx());
                 }
                 if ui.button("About").clicked() {
                     self.about_open = !self.about_open;
@@ -117,6 +190,9 @@ impl TemplateApp {
         egui::CentralPanel::default().show(ui, |ui| {
             if let Some(error) = &self.error {
                 ui.colored_label(ui.visuals().error_fg_color, error);
+            }
+            if let Some(status) = &self.bg_status {
+                ui.small(status);
             }
             self.list(ui);
         });

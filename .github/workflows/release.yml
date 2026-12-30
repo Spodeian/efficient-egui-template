@@ -57,14 +57,6 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
-      - name: Configure Private Git Auth (Optional)
-        env:
-          SPODEIAN_GIT_TOKEN: ${{ secrets.SPODEIAN_CORE_TOKEN || secrets.PRIVATE_READ_ACCESS || secrets.GH_PAT }}
-        run: |
-          if [ -n "$SPODEIAN_GIT_TOKEN" ]; then
-            echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
-            git config --global url."https://x-access-token:${SPODEIAN_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
-          fi
 
       - name: Install Rust Stable Toolchain
         uses: dtolnay/rust-toolchain@1.98.1
@@ -91,7 +83,7 @@ jobs:
         run: |
           if [ -f wrangler.toml ]; then sed -i "s/{{project-name}}/e2e-check/" wrangler.toml; npm ci --prefix e2e; fi
           export PATH="$PWD/e2e/node_modules/.bin:$PATH"
-          if [ -d crates/xtask ]; then cargo xtask build --env production; else bash scripts/build.sh production; fi
+          bash scripts/build.sh production
 
       - name: Package the site
         run: |
@@ -120,14 +112,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Configure Private Git Auth (Optional)
-        env:
-          SPODEIAN_GIT_TOKEN: ${{ secrets.SPODEIAN_CORE_TOKEN || secrets.PRIVATE_READ_ACCESS || secrets.GH_PAT }}
-        run: |
-          if [ -n "$SPODEIAN_GIT_TOKEN" ]; then
-            echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
-            git config --global url."https://x-access-token:${SPODEIAN_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
-          fi
 
       - uses: dtolnay/rust-toolchain@1.98.1
         with:
@@ -173,14 +157,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Configure Private Git Auth (Optional)
-        env:
-          SPODEIAN_GIT_TOKEN: ${{ secrets.SPODEIAN_CORE_TOKEN || secrets.PRIVATE_READ_ACCESS || secrets.GH_PAT }}
-        run: |
-          if [ -n "$SPODEIAN_GIT_TOKEN" ]; then
-            echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
-            git config --global url."https://x-access-token:${SPODEIAN_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
-          fi
 
       # This template repo's own files still hold cargo-generate placeholders. Generated
       # projects have real values there, so this step changes nothing in them.
@@ -255,14 +231,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Configure Private Git Auth (Optional)
-        env:
-          SPODEIAN_GIT_TOKEN: ${{ secrets.SPODEIAN_CORE_TOKEN || secrets.PRIVATE_READ_ACCESS || secrets.GH_PAT }}
-        run: |
-          if [ -n "$SPODEIAN_GIT_TOKEN" ]; then
-            echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
-            git config --global url."https://x-access-token:${SPODEIAN_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
-          fi
 
       # This template repo's own files still hold cargo-generate placeholders. Generated
       # projects have real values there, so this step changes nothing in them.

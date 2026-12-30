@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
-    <title>Serverless &amp; Desktop Template</title>
-    <meta name="description" content="Production-ready Serverless &amp; Desktop template in Rust with egui.">
+    <title>{{project-name}}</title>
+    <meta name="description" content="Standalone Rust &amp; egui web and desktop application.">
     <meta name="theme-color" content="#121212">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link data-trunk rel="copy-file" href="../../public/favicon.svg">
@@ -18,13 +18,20 @@
     <link data-trunk rel="copy-file" href="../../public/icon-192.png">
     <link data-trunk rel="copy-file" href="../../public/icon-512.png">
     <!-- {% endif %} -->
-    <link data-trunk rel="rust" href="Cargo.toml" data-type="main" data-wasm-opt="z" data-wasm-opt-params="--enable-simd --enable-bulk-memory --enable-mutable-globals --enable-nontrapping-float-to-int --enable-sign-ext --enable-reference-types" data-integrity="none">
+    <link data-trunk rel="rust" href="Cargo.toml" data-type="main" data-wasm-opt="z" data-wasm-opt-params="--enable-bulk-memory --enable-mutable-globals --enable-nontrapping-float-to-int --enable-sign-ext --enable-reference-types" data-integrity="none">
     <link data-trunk rel="scss" href="index.scss" data-integrity="none">
     <script data-trunk rel="inline" src="index.js" defer data-integrity="none"></script>
   </head>
   <body>
     <main>
-      <h1 class="visually-hidden">Serverless &amp; Desktop Template</h1>
+      <h1 class="visually-hidden">{{project-name}}</h1>
+      <div id="egui_loading" class="loading-overlay" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <p>Loading {{project-name}}…</p>
+      </div>
+      <div id="egui_error" class="error-overlay" role="alert" hidden>
+        <p>Unable to start the application. Please check that WebGL2 / WebAssembly is enabled in your browser.</p>
+      </div>
       <canvas id="egui_canvas"></canvas>
     </main>
     <noscript><p>JavaScript and WebAssembly are needed to run this app.</p></noscript>

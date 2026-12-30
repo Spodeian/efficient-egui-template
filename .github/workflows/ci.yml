@@ -23,14 +23,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Configure Private Git Auth (Optional)
-        env:
-          SPODEIAN_GIT_TOKEN: ${{ secrets.SPODEIAN_CORE_TOKEN || secrets.PRIVATE_READ_ACCESS || secrets.GH_PAT }}
-        run: |
-          if [ -n "$SPODEIAN_GIT_TOKEN" ]; then
-            echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
-            git config --global url."https://x-access-token:${SPODEIAN_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
-          fi
 
       - name: Install Rust Toolchain
         uses: dtolnay/rust-toolchain@1.98.1
@@ -155,14 +147,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Configure Private Git Auth (Optional)
-        env:
-          SPODEIAN_GIT_TOKEN: ${{ secrets.SPODEIAN_CORE_TOKEN || secrets.PRIVATE_READ_ACCESS || secrets.GH_PAT }}
-        run: |
-          if [ -n "$SPODEIAN_GIT_TOKEN" ]; then
-            echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
-            git config --global url."https://x-access-token:${SPODEIAN_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
-          fi
       - uses: dtolnay/rust-toolchain@1.98.1
         with:
           components: rustfmt, clippy
@@ -210,14 +194,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Configure Private Git Auth (Optional)
-        env:
-          SPODEIAN_GIT_TOKEN: ${{ secrets.SPODEIAN_CORE_TOKEN || secrets.PRIVATE_READ_ACCESS || secrets.GH_PAT }}
-        run: |
-          if [ -n "$SPODEIAN_GIT_TOKEN" ]; then
-            echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
-            git config --global url."https://x-access-token:${SPODEIAN_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
-          fi
       - uses: dtolnay/rust-toolchain@1.98.1
         with:
           components: llvm-tools-preview
@@ -256,14 +232,6 @@ jobs:
         browser: [chrome, firefox]
     steps:
       - uses: actions/checkout@v7
-      - name: Configure Private Git Auth (Optional)
-        env:
-          SPODEIAN_GIT_TOKEN: ${{ secrets.SPODEIAN_CORE_TOKEN || secrets.PRIVATE_READ_ACCESS || secrets.GH_PAT }}
-        run: |
-          if [ -n "$SPODEIAN_GIT_TOKEN" ]; then
-            echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
-            git config --global url."https://x-access-token:${SPODEIAN_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
-          fi
       - uses: dtolnay/rust-toolchain@1.98.1
         with:
           targets: wasm32-unknown-unknown
@@ -294,14 +262,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Configure Private Git Auth (Optional)
-        env:
-          SPODEIAN_GIT_TOKEN: ${{ secrets.SPODEIAN_CORE_TOKEN || secrets.PRIVATE_READ_ACCESS || secrets.GH_PAT }}
-        run: |
-          if [ -n "$SPODEIAN_GIT_TOKEN" ]; then
-            echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
-            git config --global url."https://x-access-token:${SPODEIAN_GIT_TOKEN}@github.com/".insteadOf "https://github.com/"
-          fi
       - uses: dtolnay/rust-toolchain@1.98.1
         with:
           targets: wasm32-unknown-unknown
@@ -329,7 +289,7 @@ jobs:
           # wrangler validates the Worker name; the template repo still has the placeholder.
           if [ -f wrangler.toml ]; then sed -i "s/{{project-name}}/e2e-check/" wrangler.toml; fi
           export PATH="$PWD/e2e/node_modules/.bin:$PATH"
-          if [ -d crates/xtask ]; then cargo xtask build --env preview; else bash scripts/build.sh preview; fi
+          bash scripts/build.sh preview
       - name: Run end-to-end tests
         working-directory: e2e
         run: |
