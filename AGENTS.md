@@ -18,7 +18,7 @@ bash tools/local-ci.sh --quick                       # changed crates + reverse 
 bash tools/local-ci.sh --quick --with "<step name>"  # include a slow step your change affects
 bash tools/merge.sh <PR>                             # ONLY way to merge into dev (PR branch checked out & pushed)
 bash tools/local-ci.sh                               # full suite required before main
-cargo xtask check | build | serve | css | doctor     # in projects with crates/xtask
+cargo xtask check | build | dev | serve | css | shots | audit | backup | doctor   # in projects with crates/xtask
 ```
 
 `bash tools/release.sh` promotes `dev` -> `main` and is **owner-only**.
@@ -42,7 +42,7 @@ Keep library logic independent of UI frameworks and async runtimes so crates com
 |---|---|---|
 | **0. Core (`#![no_std]`)** | `core` only + `default-features = false` (`thiserror`, `serde`, `bytemuck`, `zeroize`, `subtle`, optional `libm`). Zero heap, zero OS. | `cargo check --no-default-features` |
 | **1. `no_std` + `alloc`** | Tier 0 + `alloc` + `default-features = false` (`serde_json`, `smallvec`, `bytes`, `sha2`, `crc32fast`, `miniz_oxide`, `ahash`, `tracing`). Sans-I/O codecs, parsers, scoring, pure-Rust HTML blocks. | `cargo check --no-default-features --features alloc` |
-| **2. `std` agnostic library** | Tier 1 + `std`, `web-time`, `jiff`, `spodeian-parallel`. **Zero** `tokio`, `leptos`, `egui`, `eframe`, `web-sys`, `worker`, `reqwest`, `wgpu`, or `anyhow`. | `cargo tree` zero-leak check |
+| **2. `std` agnostic library** | Tier 1 + `std`, `web-time`, `jiff`, the parallel helper crate. **Zero** `tokio`, `leptos`, `egui`, `eframe`, `web-sys`, `worker`, `reqwest`, `wgpu`, or `anyhow`. | `cargo tree` zero-leak check |
 | **3. Opt-in adapters & runners** | Opt-in Cargo features (`web`, `server`, `native`, `build`, `wgpu`) or thin UI/adapter/binary crates (`crates/{web,egui-*,api,desktop,cli,xtask}`). | Feature-matrix & e2e CI |
 
 ### Canonical Feature Vocabulary
@@ -58,10 +58,15 @@ Keep library logic independent of UI frameworks and async runtimes so crates com
 | `client` / `native` | Typed `ApiClient` transport (`fetch` in browser, `reqwest` natively) | off |
 | `ssr` / `hydrate` / `csr` | Leptos render modes, forwarded 1:1 (mutually exclusive browser modes) | off |
 | `site` / `surface` / `accesskit` | Kit shell, embedded surface runner, AccessKit wiring | off |
-| `dyslexia-font` | Embed accessible typeface in egui crates | on |
+| `dyslexia-font` | Embed Atkinson Hyperlegible in egui crates (web sites self-host Atkinson by default) | on (egui UI) |
 | `serde` | `Serialize` / `Deserialize` impls | on |
-| `parallel` | Native `rayon` data parallelism (`spodeian-parallel`; sequential on `wasm32`) | on |
-| `wgpu` / `glow` | Graphics backend | `wgpu` on |
+| `parallel` | Native `rayon` data parallelism (through the parallel helper crate; sequential on `wasm32`) | on (batch libs) / off (templates) |
+| `simd` | Opt-in architecture SIMD (`blake3` NEON/`wasm32_simd`, ML kernels) | off |
+| `pure` | Portable pure-Rust fallback (`blake3/pure`) | off |
+| `mimalloc` | Native `#[global_allocator]` (`mimalloc::MiMalloc`) on non-`wasm32` | off |
+| `wgpu` / `glow` | Graphics backend | `wgpu` on (apps) / `glow` (embedded) |
+| `full` / `build-full` / `server-full` | Opt-in umbrella feature groups (`server-full` excludes `accounts` / `webauthn-rs-core` patch) | off |
+| `push` / `queues` / `totp` | Opt-in server integrations (Web Push VAPID, async queue/DO delivery, TOTP + recovery codes) | off |
 
 ### Cargo & Target Rules
 
@@ -115,7 +120,7 @@ pub type Result<T, E = ExampleError> = core::result::Result<T, E>;
 
 ## 5. Rust Idioms, Execution Contexts & Helper Discipline
 
-- **Parallelism (`spodeian-parallel`):** always route `rayon` through `spodeian-parallel` in `wasm32`-capable crates. Use only for batch work >= ~100 us (`par_map_min` / `par_for_each_min`); never in micro-loops, 60 fps UI frames, or Workers. Preserve stable sort fallback (`[T]::sort`), align `Send`/`Sync` bounds across targets, and respect `LOCAL_CI_SLOTS`.
+- **Parallelism:** always route `rayon` through the foundation's parallel helper crate in `wasm32`-capable crates. Use only for batch work >= ~100 us (`par_map_min` / `par_for_each_min`); never in micro-loops, 60 fps UI frames, or Workers. Preserve stable sort fallback (`[T]::sort`), align `Send`/`Sync` bounds across targets, and respect `LOCAL_CI_SLOTS`.
 - **Serialisation (`serde` boundary profiles):**
 
   | Profile | Used for | Attributes & rules |
@@ -126,7 +131,7 @@ pub type Result<T, E = ExampleError> = core::result::Result<T, E>;
   | **4. Hybrid static/loaded** | Reports, diagnostics, findings | `Cow<'static, str>` for zero-alloc static construction + JSON round-trips |
 
   Secrets **never** implement `Serialize`.
-- **`async` & sans-I/O:** keep codecs, parsers, scoring, and validation synchronous; wrap only I/O suspension or timers in `async`. Libraries never pick a runtime (`futures` primitives + `!Send` `async fn` in traits + `spodeian_site::rt`). Never block or `fsync` on a UI caller thread (`eframe::App::ui` never waits). In egui, use `spodeian_ui::task::Task<T>` (cancels on `Drop`, calls `ctx.request_repaint()`) for work, and `StoreHandle<T>` for state (native saves still write on the calling thread, so save when something changed, never every frame); in Leptos, use `LocalResource`/`Suspense`; always `.await` async writes (e.g. clipboard) before announcing completion.
+- **`async` & sans-I/O:** keep codecs, parsers, scoring, and validation synchronous; wrap only I/O suspension or timers in `async`. Libraries never pick a runtime (`futures` primitives + `!Send` `async fn` in traits + the site kit's `rt`). Never block or `fsync` on a UI caller thread (`eframe::App::ui` never waits). In egui, use the UI kit's `task::Task<T>` (cancels on `Drop`, calls `ctx.request_repaint()`) for work, and `StoreHandle<T>` for state (native saves still write on the calling thread, so save when something changed, never every frame); in Leptos, use `LocalResource`/`Suspense`; always `.await` async writes (e.g. clipboard) before announcing completion.
 - **Worker isolation:** handlers take `http::Request` + live/preview effect traits and return `http::Response`. Never store request/user state in `static`, `thread_local!`, or `OnceCell` inside `server` crates (including telemetry ring buffers). Never benchmark inside a Worker request (clock only advances across I/O).
 - **`const`, `mut` & borrow splitting:** satisfy `clippy::missing_const_for_fn` on constructors, enum projections, byte sniffers, palette lookups, `SITE` validation (`const _: () = SITE.validate();`), and value builders (`pub const fn with_*(mut self, ...) -> Self`). Use `&mut self` only on stateful runtime machines. Split egui structs by borrow domain (`state`, `shell`, `ui`, `services`) to pass narrow `&` / `&mut` borrows with zero 60 fps `.clone()` workarounds and zero duplicated filter/config fields. No `thread_local!` store singletons; key web egui surfaces by `canvas_id`; pass each Leptos signal via context or props, never both.
 - **Time, RNG, logging, slices & secrets:** use `web_time::{Instant, SystemTime}`, `jiff` (store UTC, format in `Brand.time_zone`; avoid bundling full TZ DB in browser builds), and `getrandom` 0.3 (`wasm_js`); `std::time::{Instant, SystemTime}`, `instant`, and `chrono` are banned. Emit structured diagnostics via `tracing` (`print_stdout`, `print_stderr`, `dbg_macro` denied outside CLI/`xtask`/utilities/tests). Use checked `bytemuck` (`Pod`/`Zeroable`) or array reads over `.try_into().unwrap()`, `bytes::Bytes` for zero-copy buffers, and `SmallVec` only on measured hot inner paths. Wrap secrets in `ZeroizeOnDrop` with redacted `Debug` and `subtle::ConstantTimeEq`.
@@ -137,8 +142,8 @@ pub type Result<T, E = ExampleError> = core::result::Result<T, E>;
 ## 6. Placement, Site Kit, Security, Styles & Storage
 
 - **Execution placement:** build time first -> browser/device second -> Worker **only** with a declared `Trust` reason (`Secret`, `Authority`, `SharedWrite`, `Private`, `Inbound`, or `Serve(prefix)` for published static R2 files). Shared validation runs in browser for UX and again in Worker for authority.
-- **Worker & preview safety:** `API_MODE` (`live` | `preview` | `off`) fails closed. `[env.preview]` uses distinct D1/KV/R2/DO IDs and `xtask seed` fixtures (never production data; preview mail goes only to preview KV outbox, never logs). `/api/v1/...` routes return RFC 9457 `problem+json`, enforce `Origin` + `__Host-` `SameSite=Lax` cookies, per-site Turnstile + honeypot + rate limits, escape user text (`rel="nofollow ugc"`), and obey `worker-budget-kb`.
-- **Hydration, islands & embedded surfaces:** SSR output matches initial browser render (defaults first; saved prefs applied in browser `Effect` after pre-paint `<head>` script). Dual island/component items use `#[prop(optional)]` (never `#[prop(default = ...)]`), small `serde` props, and no shared cross-island signals. Embedded egui surfaces lazy-load on scroll, communicate via `spodeian_site::web::bridge`, and keep Tab/Escape/skip-link focus exit + AccessKit.
+- **Worker & preview safety:** `API_MODE` (`live` | `preview` | `off`) fails closed. `[env.preview]` uses distinct D1/KV/R2/DO IDs and `xtask seed` fixtures (never production data; preview mail goes only to preview KV outbox, never logs). `/api/v1/...` routes return RFC 9457 `problem+json`, enforce `Origin` + `__Host-` `SameSite=Lax` cookies, per-site Turnstile + honeypot + rate limits, escape user text (`rel="nofollow ugc"`), and obey `worker-budget-kb`. `Auth::Admin` routes must cryptographically verify `Cf-Access-Jwt-Assertion` JWKS in `live` mode (never trust unverified email headers), `Idempotency-Key` binds request-body SHA-256 and fails closed, `AiProxyConfig` owns `system_prompt` server-side, and `server::uploads` strips EXIF/ancillary metadata chunks server-side.
+- **Hydration, islands & embedded surfaces:** SSR output matches initial browser render (defaults first; saved prefs applied in browser `Effect` after pre-paint `<head>` script). Dual island/component items use `#[prop(optional)]` (never `#[prop(default = ...)]`), small `serde` props, and no shared cross-island signals. Embedded egui surfaces lazy-load on scroll, communicate via the site kit's `web::bridge`, and keep Tab/Escape/skip-link focus exit + AccessKit.
 - **Drafts, styles & storage:** `Draft`/`draft` and `draft: true` pages fail to compile under `--cfg spodeian_production`, backed by `guard` and `finalise` HTML/JSON/JS/`.wasm` scans. Generated `_kit.scss` / `public/kit.css` (`xtask css`) is committed; zero raw hex/`rgb()` outside `--brand-*`; all 4 themes pass WCAG 2.2 AA contrast + axe. Storage keeps T0 (sync prefs), T1 (`AppStore<T>` `VersionedSnapshot` + schema fixtures), T2 (derived cache), and T3 (SW precache, never `/api/*`) strictly separate; brochure sites omit `AppStore` (except `{id}.u.{user}` when accounts are enabled, wiped on sign-out).
 
 ---
