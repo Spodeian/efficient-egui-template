@@ -25,7 +25,7 @@ exactly its files, in seconds.
 ## End-to-end tests
 
 ```bash
-cargo xtask build --env preview   # build dist/ first
+bash scripts/build.sh preview     # build dist/ first
 cd e2e
 npm ci
 npx playwright install chromium
