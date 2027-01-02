@@ -1,7 +1,7 @@
 # Architecture Guide · `efficient-egui-template`
 
-The template is a standalone `egui` / `eframe` app for the browser, desktop and mobile with zero private dependencies (uses public crates.io `egui-web-accesskit` and `egui-focus-recovery` on `wasm32`).
-site kit. The app is a small saved list, there to be replaced.
+The template is a standalone `egui` / `eframe` app for the browser, desktop and mobile with no private dependencies: on `wasm32` it
+uses `egui-web-accesskit` and `egui-focus-recovery` from crates.io. The app is a small saved list, there to be replaced.
 
 ---
 
@@ -9,31 +9,29 @@ site kit. The app is a small saved list, there to be replaced.
 
 ```mermaid
 graph TD
-    Shared["crates/shared<br/>State · Rules · API contract · Site manifest"]
-    App["crates/app<br/>TemplateApp on the site kit shell"]
+    Shared["crates/shared<br/>State · Rules · API contract · App metadata"]
+    App["crates/app<br/>TemplateApp view and saving"]
     Desktop["crates/desktop<br/>Native eframe / Winit Executable · wgpu/glow · mimalloc Global Allocator"]
-    Web["crates/egui-app<br/>Trunk WASM client at /app/ · WebRunner (#egui_canvas)"]
+    Web["crates/egui-app<br/>Trunk WASM client at / · WebRunner (#egui_canvas)"]
 
     App --> Shared
     Desktop --> App
     Desktop --> Shared
     Web --> App
-    Web --> Shared
+    Api["crates/api<br/>Optional Cloudflare Worker JSON API at /api/*"] --> Shared
 ```
 
 | Crate | Features | Responsibility |
 |---|---|---|
 | `crates/shared` | *(default)* | `AppState`, `Item`, `check_title`, the API's types and `summarize`, and `SITE`. |
-| `crates/app` | `accesskit`, `persistence`, `wgpu` *(or `glow`)* | `TemplateApp`: the kit shell, the list, and saving. |
+| `crates/app` | `accesskit`, `persistence`, `wgpu` *(or `glow`)* | `TemplateApp`: the top bar, the list, theme choice and saving. |
 | `crates/desktop` | `accesskit`, `persistence`, `wgpu` *(or `glow`)* | Native desktop executable (`winit` viewport min `320x240`, `mimalloc` allocator, `tracing` console diagnostics (`tracing-subscriber`)). |
 | `crates/egui-app` | `accesskit`, `persistence`, `wgpu` *(or `glow`)* | WebAssembly entrypoint booting `eframe::WebRunner` on `#egui_canvas`, with the page registering a service worker. With the `accesskit` feature, `egui-web-accesskit` mirrors egui's AccessKit tree into an HTML/ARIA overlay for screen readers. |
 
-`crates/api` (the optional Cloudflare Worker JSON API) and `crates/xtask` (`cargo xtask` site build) are the other two workspace members.
+`crates/api` (the optional Cloudflare Worker JSON API) is the other workspace member.
 
----
-
-Without `include_xtask` (the default for generated projects) there is no `xtask` crate: Trunk
-builds the app at `/`, and `scripts/build.sh` adds the Worker.
+Trunk builds the app at `/` into `dist/public` (`Trunk.toml`). `scripts/build.sh` runs that
+build, writes `robots.txt`, and builds the Worker when `crates/api` exists.
 
 ---
 
@@ -49,8 +47,7 @@ builds the app at `/`, and `scripts/build.sh` adds the Worker.
 - `TemplateApp` owns `AppState` and saves it as JSON in eframe's storage (`localStorage` in the
   browser, a file natively; mobile hosts pass their data folder). Saved data that cannot be read is
   reported and not written over.
-- Display choices are the site kit's `Preferences`: `localStorage` in the browser, shared with the
-  static pages, and eframe's storage natively.
+- The theme choice (system, dark or light) is saved the same way, under its own key.
 
 ---
 

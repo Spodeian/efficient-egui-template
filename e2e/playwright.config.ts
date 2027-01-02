@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
-// Build the site first (cargo xtask build --env preview). wrangler dev then serves dist/ exactly
+// Build the site first (bash scripts/build.sh preview). wrangler dev then serves dist/ exactly
 // as a deployment does: static files first, and /api/* through the Worker when crates/api exists.
 // tools/local-ci.sh gives each run on this machine its own port, so that a run never tests a
 // server another one started.
