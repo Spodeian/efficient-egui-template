@@ -149,14 +149,15 @@ git merge -q -m back main && git push -q origin dev
 expect 0 "until dev takes them" release
 echo "release: all cases pass"
 
-# Only in spodeian-core: the hook that projects get, with a stand-in cargo.
-[ -f "$here/crates/spodeian-site/templates/pre-push" ] || exit 0
+# Only where a crate ships the hook that projects get, with a stand-in cargo.
+hook=$(ls "$here"/crates/*/templates/pre-push 2>/dev/null | head -n 1)
+[ -n "$hook" ] || exit 0
 mkdir -p bin target/ci
 printf '#!/bin/sh\necho "pass e2e" >"target/ci/$(git rev-parse HEAD)"\n' >bin/cargo
 chmod +x bin/cargo
 PATH="$tmp/bin:$PATH"
 git checkout -qf "$unchecked"
-cp "$here/crates/spodeian-site/templates/pre-push" .githooks/
+cp "$hook" .githooks/
 expect 0 "a project push to main runs the checks" push "$unchecked" main
 echo pass >"target/ci/$good"
 expect 1 "a project record without e2e is not enough" push "$good" main

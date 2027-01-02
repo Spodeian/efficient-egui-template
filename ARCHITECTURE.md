@@ -25,8 +25,8 @@ graph TD
 |---|---|---|
 | `crates/shared` | *(default)* | `AppState`, `Item`, `check_title`, the API's types and `summarize`, and `SITE`. |
 | `crates/app` | `accesskit`, `persistence`, `wgpu` *(or `glow`)* | `TemplateApp`: the kit shell, the list, and saving. |
-| `crates/desktop` | `accesskit`, `persistence`, `wgpu` *(or `glow`)* | Native desktop executable (`winit` viewport min `320x240`, `mimalloc` allocator, `tracing` console diagnostics (`spodeian_telemetry::init_default`)). |
-| `crates/egui-app` | `accesskit`, `persistence`, `wgpu` *(or `glow`)* | WebAssembly entrypoint booting `eframe::WebRunner` on `#egui_canvas`, mirroring egui's AccessKit tree into an HTML/ARIA overlay for screen readers (`spodeian_ui::web::install_accesskit`, behind the `accesskit` feature), and registering the service worker that the build writes. |
+| `crates/desktop` | `accesskit`, `persistence`, `wgpu` *(or `glow`)* | Native desktop executable (`winit` viewport min `320x240`, `mimalloc` allocator, `tracing` console diagnostics (`tracing-subscriber`)). |
+| `crates/egui-app` | `accesskit`, `persistence`, `wgpu` *(or `glow`)* | WebAssembly entrypoint booting `eframe::WebRunner` on `#egui_canvas`, with the page registering a service worker. With the `accesskit` feature, `egui-web-accesskit` mirrors egui's AccessKit tree into an HTML/ARIA overlay for screen readers. |
 
 `crates/api` (the optional Cloudflare Worker JSON API) and `crates/xtask` (`cargo xtask` site build) are the other two workspace members.
 
@@ -46,10 +46,9 @@ builds the app at `/`, and `scripts/build.sh` adds the Worker.
 
 ## 3. State and Preferences
 
-- `TemplateApp` owns `AppState` and saves it through `spodeian_persist::StoreHandle` only when it
-  changes: an IndexedDB record in the browser, a JSON file natively (mobile hosts pass their data
-  folder with `OpenOptions::with_dir`). Editing waits until the saved state has been read, and data
-  that cannot be read is never written over.
+- `TemplateApp` owns `AppState` and saves it as JSON in eframe's storage (`localStorage` in the
+  browser, a file natively; mobile hosts pass their data folder). Saved data that cannot be read is
+  reported and not written over.
 - Display choices are the site kit's `Preferences`: `localStorage` in the browser, shared with the
   static pages, and eframe's storage natively.
 
